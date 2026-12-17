@@ -1,10 +1,12 @@
 ---
 name: bloom
-description: Build, upgrade, or audit fluid canvas editors and direct-manipulation interfaces to the Bloom standard. Covers pure constraint solvers, continuous spring physics, landmark-level FLIP morphing, zero-chrome-at-rest direct manipulation, container-query multi-format artboards, contrast and scrim auto-repair, studio foley audio, coalesced history, typed AI ops, and automated INP/CLS/60fps proof gates. Trigger when building or fixing website builders, spread or document studios, graphic or slide editors, visual canvas tools, drag-and-drop reflow, or any interface that must be effortless, endlessly customizable, tactile, and impossible to break.
+description: Build, upgrade, or audit any fluid direct-manipulation interface to the Bloom standard. Works across websites, spreads, graphics/slides, infinite canvases, node graphs, timelines, calendars, interactive charts, kanban boards, split workspaces, scrubbers, and native mobile/desktop gesture surfaces. Covers pure constraint solvers, velocity-preserving springs, rubber-band limits, hysteretic magnetic detents, cursor-anchored zoom, landmark FLIP morphing, zero-chrome-at-rest craft, contrast/scrim auto-repair, framework zero-rerender drag adapters, optional foley/haptics, coalesced history, typed AI ops, and automated INP/CLS/60fps proof gates. Trigger whenever building or fixing any interactive surface that should feel effortless, endlessly customizable, physically alive, and impossible to break.
 triggers:
   - bloom
   - bloom standard
   - bloom skill
+  - fluid ui
+  - tactile ui
   - fluid canvas editor
   - fluid editor
   - canvas editor
@@ -12,17 +14,30 @@ triggers:
   - spread editor
   - graphics studio
   - design editor
+  - infinite canvas
+  - spatial canvas
+  - node graph
+  - timeline editor
+  - calendar drag
+  - kanban board
+  - interactive chart
+  - block editor
+  - drag and drop
   - direct manipulation
   - live reflow
+  - spring physics
+  - rubber band
   - impossible to break
   - make the editor feel fluid
-  - make the editor feel alive
+  - make it feel fluid
+  - make it feel alive
   - feels stiff
   - feels janky
 tags:
+  - direct-manipulation
+  - fluid-ui
   - canvas
   - editor
-  - direct-manipulation
   - constraint-solver
   - spring-physics
   - flip
@@ -33,152 +48,160 @@ tags:
 
 # Bloom
 
-Bloom is an engineering and craft standard for direct-manipulation interfaces: website builders, spread and book studios, graphic and poster editors, deck builders, and any surface where a person drags, resizes, reorders, drops, recolors, or edits directly on the live work.
+Bloom is a universal engineering and craft standard for fluid, direct-manipulation interfaces. It applies wherever a person touches, drags, scrubs, zooms, resizes, reorders, drops, recolors, or edits live work: reorderable lists, kanban boards, calendars, timelines, interactive charts, spatial canvases, node graphs, block documents, website builders, spread studios, graphic editors, and native mobile or desktop gesture surfaces.
 
 Four promises hold together at once:
 
-1. **Zero effort to a credible result.** Intent goes in; a well-set layout comes out on the first frame, with zero setup ceremony.
-2. **Endless customization without locked doors.** Every preset is a seed recipe. Every property stays editable afterward.
-3. **Impossible to break, hard to make ugly.** A pure constraint solver sits between the hand and the renderer, repairing illegibility, collisions, and out-of-bounds geometry rather than scolding.
-4. **Tactile, living craft.** Real spring physics, directional light, honest materials, quiet foley audio, and chrome that disappears at rest.
+1. **Zero effort to a credible result.** Intent goes in; a well-set result comes out on frame one, with zero setup ceremony.
+2. **Endless customization without locked doors.** Every preset is a mutable seed recipe. Every property stays editable afterward.
+3. **Impossible to break, hard to make ugly.** A pure constraint solver sits between the hand and the renderer, repairing collisions, illegibility, overlap, and out-of-bounds geometry rather than scolding.
+4. **Tactile, living craft.** Real velocity-preserving spring physics, rubber-band limits, directional light, honest materials, optional foley or haptics, and chrome that disappears at rest.
 
-Bloom is not a single aesthetic skin. It adapts to the host product's visual world (daylight rag paper, warm studio timber, crisp gallery stone, dark cinema suite) while refusing sterile gray wireframes, permanent inspector walls, laggy drags, and AI-generated clutter.
+Bloom is not a single aesthetic skin or a single framework. It adapts to the host product's visual world (daylight paper, gallery stone, darkroom cinema, crisp Swiss utility, or playful sandbox) and runs across Vanilla DOM, React/Vue/Svelte, Canvas 2D/WebGL, SwiftUI/UIKit, React Native Reanimated, and Flutter.
+
+## Choose Your Adoption Scope
+
+Scale Bloom to the surface you are building so lean tools stay lean and full studios stay airtight:
+
+| Tier | Fits | Apply | Keep Light / Optional |
+|---|---|---|---|
+| **Tier 1: Tactile Surface** | Reorderable list, kanban, calendar drag, scrubber, split pane, interactive chart, mobile card stack | Pure state/bounds solver, 1:1 drag + rubber-band limits, velocity-preserving spring settle, zero framework re-render per move, `CLS = 0`, one-step undo, keyboard/touch parity, quiet chrome | Multi-format artboards, ambient motion, foley audio (use quiet visual detents or native haptics) |
+| **Tier 2: Fluid Workspace** | Block/rich doc editor, spatial board, node graph, timeline/sequencer, data dashboard | Everything in Tier 1 + cursor-anchored zoom & inertial pan, ripple/collision solving, hysteretic magnetic detents, multi-select group transforms, coalesced history, atomic local drafts, typed AI `Op[]` patches | Multi-format export parity unless exporting |
+| **Tier 3: Creative Studio** | Website builder, spread/book studio, poster/graphic/slide editor | Everything in Tiers 1–2 + normalized/container-query multi-format parity, WCAG contrast & photo-scrim auto-repair, binary-search text fit, taste-offset continuity across trim/ratio switches, pixel-accurate export parity, full material/foley atmosphere | None (all ten rules at full bar) |
 
 ## The Hard Floor
 
 Non-negotiable BLOCK conditions. One violation stops the ship.
 
-1. **The solver is the single authority.** Editor preview, live stage, server render, and exported files (HTML, SVG, PNG, PDF) read the same pure semantic document and the same pure solver functions. Never store raw viewport pixels or DOM rects in the document model.
-2. **Touch the thing itself.** Visible text, frames, margins, seams, photos, and layers are edited directly on the stage. Never force a permanent side inspector or modal form for something already visible on the canvas.
-3. **The hand never eases.** During an active pointer drag, the moving object and its snap guides track the pointer 1:1 on every frame with zero easing and zero React/framework state commits per `pointermove`.
-4. **Real springs on release and continuous reflow.** Layout settles in 220 to 340 ms on a critically damped spring (under 4% overshoot) or continuous Hooke's law integrator (`stiffness ~210, damping ~25`). Interrupting an in-flight animation cancels it cleanly and captures its live visual rect so nothing jumps.
-5. **Instant response.** Every tap, key, and drop shows visible feedback within 100 ms. Real measured INP stays under 100 ms on desktop and throttled mobile. Local work never shows a spinner.
-6. **Zero layout shift, zero clipping.** Across 390 px, 1440 px, and 200% zoom: `CLS = 0`, zero horizontal overflow, zero clipped text, zero single-word crush lines, zero scrollbars inside cards.
-7. **Repair, do not warn.** Bad brand colors, white-on-light text, runaway titles, colliding boxes, and off-stage drags are repaired automatically by the solver (luminance contrast >= 4.5:1, adaptive photo scrims, exact binary-search text fit, bounds clamping).
-8. **One-step undo everywhere.** Every conceptual edit (including multi-item drops, layout switches, and AI patches) is one immutable history step. Undo mid-drag cancels the active drag cleanly without corrupting history.
-9. **Quiet chrome, honest materials, zero slop tells.** At rest, the stage looks like the real finished artifact, not an admin wireframe. One accent color per surface, directional light with hue-tinted shadows (never neutral gray or pure `#000`), and zero permanent drag bars, decorative status dots, sparkle pills, colored stripe borders, confetti, or narrated helper copy.
-10. **Reduced motion and full keyboard parity.** Under `prefers-reduced-motion: reduce`, transforms, springs, ambient loops, and particles turn off cleanly while layout and warmth remain. Every drag, resize, reorder, and drop has a first-class keyboard and touch path.
+1. **The solver is the single authority.** Live stage, preview, server render, and exported files read the same pure semantic model and pure solver functions. Never store viewport pixels or transient drag state in the document model.
+2. **Touch the thing itself.** Visible text, clips, nodes, chart ranges, frames, seams, photos, and layers are manipulated directly on the stage. Never force a permanent side inspector or modal form for something already visible on screen.
+3. **The hand never eases; boundaries never feel like concrete.** Active drags track the pointer 1:1 on every frame with zero easing and zero React/framework component re-renders per `pointermove`. Soft limits yield smoothly with hyperbolic rubber-banding during drag and spring cleanly back on release.
+4. **Real velocity-preserving springs and zero-jump interruption.** Release passes real pointer velocity (`v0`) into a critically damped spring (220 to 340 ms, < 4% overshoot) or Hooke's law integrator (`stiffness ~210, damping ~25`), projecting fast flicks to their natural landing slot. Interrupting an in-flight animation cancels it cleanly and captures live coordinates so nothing teleports.
+5. **Instant response, silent rest.** First visual feedback within 100 ms; measured INP < 100 ms on desktop and mobile; local actions never show spinners. Once springs settle, render loops sleep at 0% idle CPU.
+6. **Zero layout shift, zero clipping.** Across 390 px, 1440 px, and 200% zoom (or all supported window/device sizes): `CLS = 0`, zero unintended horizontal overflow, zero clipped labels, zero single-word crush lines, zero nested card scrollbars.
+7. **Repair, do not warn.** Bad contrast, colliding clips/nodes, runaway titles, and off-stage drags are repaired automatically by the solver (luminance contrast >= 4.5:1, adaptive scrims, ripple/separation solving, binary-search text fit, bounds clamping).
+8. **One-step undo everywhere.** Every conceptual edit (multi-select transforms, ripple drops, layout switches, AI patches) is one immutable history step. Undo mid-drag cancels the active drag cleanly without corrupting history.
+9. **Quiet chrome, honest light, zero slop tells.** At rest, the surface looks like the finished work, not an admin wireframe. Match the host product's material world with one key light, tinted shadows (never pure `#000` or generic gray), disciplined accent use, and zero permanent drag bars, sparkle pills, decorative status dots, colored stripe borders, confetti, or narrated helper copy.
+10. **Reduced motion and full input parity.** Under reduced motion, springs, ambient loops, and particles turn off cleanly while layout and warmth remain. Every drag, resize, zoom, scrub, reorder, and drop has a first-class keyboard and touch/pointer path.
 
 ## The Ten Rules
 
-Full specifications, builder tests, and BLOCK lines are in [references/standard.md](references/standard.md).
+Full specifications, tier matrix, builder tests, and BLOCK lines are in [references/standard.md](references/standard.md).
 
 | # | Rule | Concrete Bar |
 |---|---|---|
 | 01 | **The software does the fitting** | Smart defaults eliminate setup forms; missing facts stay omitted; seeds never lock properties. |
-| 02 | **Touch the thing itself** | Inline text edit, direct handles on proximity/selection, anchored floating micro-toolbar that hides mid-drag. |
-| 03 | **Springs into place** | 1:1 tracking under the pointer; critically damped FLIP (`linear(...)`) or Hooke's law spring glide on reflow and settle; new arrivals grow from their anchor. |
-| 04 | **Instant answer** | Visible press/pickup in frame 1; measured INP < 100 ms; progress for slow work lives inside the object. |
+| 02 | **Touch the thing itself** | Inline edit, direct handles on proximity/selection, anchored floating micro-toolbar that hides mid-drag. |
+| 03 | **Springs into place** | 1:1 drag + rubber-band limits; velocity-preserving spring release, flick projection, landmark FLIP, or continuous Hooke's law reflow; new items grow from their anchor. |
+| 04 | **Instant answer** | Frame-1 press/pickup (< 100 ms); measured INP < 100 ms; progress for slow work lives inside the affected object. |
 | 05 | **No dead ends** | Immutable coalesced history; mid-drag cancel on Escape, blur, `pointercancel`, second touch, or Undo; atomic local drafts. |
-| 06 | **Everything fits** | Normalized/flow/container-query geometry holds from 390 to 1440 px and 200% zoom; `CLS = 0`; published pages work without JS where applicable. |
-| 07 | **Quiet chrome, honest light** | Stage is pure content at rest; directional light; hue-tinted shadows; one accent; zero interface narration or card-in-card wireframe clutter. |
-| 08 | **Tactile craft and foley** | Quiet, rate-limited, pitch-varied foley audio with lowpass warmth and persistent mute; earned micro-responses (magnetic detent glint, luminous publish sweep, soft settling motes) matched to the material. |
-| 09 | **Stops you cold** | Passes the 3-second stop test and beats the category leader side-by-side at 390 and 1440 px. |
-| 10 | **Smooth always** | Sustained 60 fps on drag, scroll, morph, and live reflow; zero frames >= 20 ms during core gestures; transform/opacity/canvas only. |
+| 06 | **Everything fits** | Normalized/flow/container-query geometry holds from 390 to 1440 px and 200% zoom; `CLS = 0`; export matches live stage. |
+| 07 | **Quiet chrome, honest light** | Stage is pure content at rest; directional light; hue-tinted shadows; disciplined accent; zero narration or card-in-card clutter. |
+| 08 | **Tactile craft, detents, and foley** | Hysteretic magnetic detents with subtle glint/haptic feedback; earned completion cues; optional warm lowpass foley with cooldowns, pitch variation, and persistent mute. |
+| 09 | **Stops you cold** | Passes the 3-second stop test and stands beside the category leader at desktop and mobile. |
+| 10 | **Smooth always** | Sustained 60–120 fps on drag, zoom, scroll, morph, and live reflow; zero frames >= 20 ms; zero React/framework re-render thrashing on move; render loop sleeps when settled. |
 
 ## Build Sequence
 
-Follow these six phases in order. Do not build canvas event handlers before the pure document model and solver exist.
+Follow these six phases in order. Never wire pointer handlers before the pure model and solver exist.
 
-### Phase 1. Semantic Document and Invariants
+### Phase 1. Semantic Document, Scope, and Material Brief
 
-Separate pure data from presentation in dedicated files (`model.ts`, `solve.ts`, `stage/`, `drag.ts`, `motion.ts`, `sound.ts`, `history.ts`, `export/`):
+Pick your Adoption Scope (Tier 1, 2, or 3) and separate pure data from presentation (`model.ts`, `solve.ts`, `stage/`, `drag.ts`, `motion.ts`, `history.ts`, plus `sound.ts` / `export/` when in scope):
 
-- Store semantic content, IDs, order, normalized frames or split trees (`Split | Zone` + `Float`), focal points (`fx, fy` in 0..100%), and palette intent. Never store DOM references, pixel rectangles from one screen width, or active drag state.
-- Write down every invariant the solver must preserve after any edit: inside bounds, minimum legible size, contrast floor (>= 4.5:1 body, >= 3:1 large/UI), non-empty required content (`isLastRequired` guard), valid export, and zero layout shift.
-- Define the product's **Material Brief** in one compact block (light angle, ground/paper/ink tokens, shadow tint RGB, single accent, surface texture, ambient motion budget, and foley sound map). See [references/craft-and-atmosphere.md](references/craft-and-atmosphere.md).
+- Store semantic content, IDs, order, normalized coordinates/split trees/time ranges, focal points, and palette intent. Never store DOM nodes, pixel rects from one viewport, or transient drag state.
+- Write down every invariant the solver preserves after any edit: inside bounds, non-overlap/ripple rules, minimum legible size, contrast floor (>= 4.5:1 body, >= 3:1 large/UI), required content guard (`canClose`), and zero layout shift.
+- Write one compact **Material Brief** matching the host product's world (Daylight Studio, Gallery Stone, Darkroom/Cinema, Swiss Utility, or Living Sandbox). See [references/craft-and-atmosphere.md](references/craft-and-atmosphere.md).
 
 ### Phase 2. Pure Constraint Solver
 
-Implement pure, DOM-free solver functions tested in Node before wiring any UI. Full TypeScript blueprints are in [references/solver-and-physics.md](references/solver-and-physics.md):
+Implement pure, platform-free solver functions unit-tested outside the UI first. Full TypeScript blueprints are in [references/solver-and-physics.md](references/solver-and-physics.md):
 
-- **Geometry and Bands:** `constrain`, `harmonize(prev, next, cause)`, `snapAxis`, `makeRoom`, and `moveSeam` (dragging a seam past its shut threshold cleanly merges the collapsed pane while protecting the last required content block).
-- **Taste Offsets:** When layout changes (trim, aspect ratio, column count), measure how far the user's chosen value sat from the prior ideal, carry that offset to the new frame, and clamp into the new legal band.
-- **Multi-Format Resolution:** Use CSS container queries (`container-type: size`) and normalized coordinates so one semantic design drives 1:1, 4:5, 9:16, 16:9, mobile/desktop viewports, and Canvas 2D / SVG export identically.
-- **Color, Shadow, and Scrim Repair:** Resolve raw user hex inputs via WCAG relative luminance and perceptual chroma clamping. Return repaired accent, ink-on-accent, hue-tinted shadow channels, and an adaptive scrim opacity for text over photography.
-- **Exact Typography Auto-Fit:** Measure actual rendered overflow or Canvas 2D `measureText` via binary search to pick the largest legal font size within `[min, max]` that fits the container without clipping or orphaned one-word crushes.
+- **Bounds, Rubber-Band & Detents:** `rubberBand` for soft-limit stretch during drag, `snapWithHysteresis` for jitter-free magnetic guides, `carryTasteOffset` to preserve user preferences across container/trim switches.
+- **Spatial & Domain Geometry:** `moveSeam` (split trees with shut-threshold merge), `solveTrackMove` (timeline/calendar ripple push), `separateRects` (spatial board/node collision avoidance), `zoomAtPoint` (cursor-anchored infinite canvas camera).
+- **Multi-Format, Contrast & Typography (when applicable):** Container-query / normalized layout parity across aspect ratios and exports, WCAG contrast + tinted-shadow + adaptive photo-scrim repair, exact binary-search typography auto-fit (`fitFontSize`).
 
 ### Phase 3. Direct-Manipulation Stage and Gesture Machine
 
-Model every interaction as a single discriminated-union state machine (`pending | move | seam | margin | resize | float | carry | scrub | pan`):
+Model every interaction as one discriminated-union state machine (`pending | move | groupMove | seam | margin | resize | trim | float | carry | scrub | marquee | pan | zoom`). See [references/surfaces-and-adapters.md](references/surfaces-and-adapters.md) for stack adapters (DOM, React/Vue/Svelte, Canvas/WebGL, SwiftUI, Reanimated/Flutter):
 
-- Capture pointer drags on `window` with one `AbortController` (3 px threshold for mouse, 8 px for touch). Cancel cleanly on `Escape`, `blur`, `pointercancel`, or a second touch.
-- Set `touch-action: none` only on grips, handles, and interactive artboards so page scrolling stays natural.
-- Keep the stage clean at rest. Reveal a crisp selection frame (e.g., 1.5 px brass or accent ink) and corner/edge handles on proximity, focus, or selection. Anchor floating micro-toolbars cleanly beside the object, clamped to viewport bounds, and hide them immediately when a drag starts.
-- Preview drops live inside the real layout: hovering a photo over a text block previews left or right placement based on pointer position while keeping every word intact; dragging a section opens the live seam and moves a GPU-composited `translate3d` badge at 60 fps.
-- Provide full keyboard equivalence: arrow keys nudge 1 step, `Shift + Arrow` nudges 5 steps, `Enter` opens/edits, `Escape` cancels/deselects, `Cmd/Ctrl + Z` undoes.
+- Capture drags through one controller (`AbortController` on web; UI-thread gesture handler on native) with `3 px` mouse / `8 px` touch threshold and an 80 ms velocity ring buffer. Cancel cleanly on `Escape`, `blur`, `pointercancel`, second touch, or Undo.
+- Bypass framework component re-renders on `pointermove`: write GPU transforms (`translate3d`), CSS custom properties, Canvas draws, or native UI-thread shared values directly, then commit to app state once on release.
+- Keep the stage pure at rest. Reveal subtle framing and handles on proximity, focus, or selection; clamp floating micro-toolbars inside viewport bounds; hide toolbars the instant a drag begins.
+- Provide full keyboard and touch parity (`Arrow` / `Shift+Arrow` nudge, `Enter` edit, `Escape` cancel/deselect, `Cmd/Ctrl+Z` undo, >= 44×44 px touch hit targets).
 
-### Phase 4. Spring Physics and Living Motion
+### Phase 4. Velocity-Preserving Springs and Living Motion
 
 Match the motion engine to the surface:
 
-- **DOM Layout and Template Morphing (FLIP):** Snapshot both outer sections and inner landmarks (hero image, headline block, figures, columns) immediately before the DOM write. Cancel active animations on those nodes first so rapid interruptions never jump. Animate from old rect to new rect using an 18-stop critically damped `linear(...)` spring curve (~3.5% overshoot, 260 to 320 ms). Unfold inserted blocks with a subtle `clip-path` + scale bloom.
-- **Continuous Canvas Reflow (Hooke's Law):** On high-density stages (typeset spreads, node graphs, dense boards), run a dt-clamped semi-implicit Euler spring per word or item (`STIFF = 210, DAMP = 25`). Recompute target positions on every pointer move while elements smoothly glide to their new destinations at 60 fps.
-- **Device & Format Morphing:** Animate frame width, radius, and shadow on a shared spring when switching Desktop <-> Phone or aspect ratios, keeping controls steady.
-- **Reduced Motion:** Gate every spring, particle, and ambient drift on `prefers-reduced-motion: reduce` (plus any explicit calm-mode toggle). Layout updates land instantaneously; visual warmth stays intact.
+- **Release & Flick Handoff:** Feed measured release velocity (`vx, vy`) directly into the spring integrator and project fast flicks (`projectLanding`) so gestures glide smoothly to their intended slot or boundary.
+- **DOM Layout & Template Morphing (FLIP):** Snapshot outer blocks and inner landmarks before mutation, cancel in-flight animations first, and morph on an 18-stop critically damped `linear(...)` spring (260–320 ms, ~3.5% overshoot).
+- **Continuous Reflow & Charts (Hooke's Law):** On typeset spreads, node graphs, timelines, and live charts, run a dt-clamped damped spring per item (`STIFF = 210, DAMP = 25`), sleeping the loop automatically once settled.
+- **Camera & Format Morphing:** Inertial pan (`v *= exp(-k * dt)`), cursor-anchored zoom, and spring-morphed device/aspect frames.
+- **Reduced Motion:** Gate all springs, inertia, particles, and ambient drift cleanly; layout updates land immediately.
 
-### Phase 5. Materiality, Foley Audio, and Earned Detail
+### Phase 5. Materiality, Detents, Foley/Haptics, and Earned Detail
 
-Beauty is engineered, not bolted on. Details in [references/craft-and-atmosphere.md](references/craft-and-atmosphere.md):
+Adapt atmosphere to the host product. Details in [references/craft-and-atmosphere.md](references/craft-and-atmosphere.md):
 
-- **Light & Surface:** One consistent key-light direction across the stage. Derive shadows from surface/ink RGB (`rgb(var(--shadow-rgb) / alpha)`), add a fine top-edge specular highlight on elevated controls, and use subtle tactile grain (<= 5% opacity) where it fits the material.
-- **Studio Foley Audio:** Route synthesized or recorded foley (`lift`, `tick`, `plop`, `paper`, `chime`, `pick`, `publish`) through a master gain + 5.4 kHz lowpass warmth filter. Enforce per-sound cooldown intervals (90 to 650 ms), apply ±2.5% pitch and gain micro-variation so repeated detents feel physical, cycle round-robin samples for paper/steps, persist mute in `localStorage`, and silence automatically when `document.hidden`, before `userActivation`, or under reduced motion.
-- **Earned Completion Moments:** Tie subtle physical feedback to real moments (magnetic detent glint, luminous edge sweep on publish, tiny settling particles on drop). Never use loud confetti, cartoon illustrations, or blocking celebration modals.
+- **Light & Surface:** One consistent key-light direction, hue-tinted shadows derived from the ground/ink RGB, subtle top specular highlight on lifted surfaces, zero AI-slop clichés.
+- **Tactile Feedback:** Crisp hairline guides and ephemeral drag readouts that fade after release. On mobile/desktop native, pair magnetic detents with light native haptics. On expressive studios, optionally route lowpass-warmed foley (`5.4 kHz`, per-cue cooldowns, ±2.5% pitch variation, persistent mute, silent when hidden/calm). On quiet utility tools, keep audio off by default.
+- **Earned Moments:** Tie subtle cues to real physical events (detent glint, neighbor ripple settle, luminous publish sweep). Never use confetti, cartoon props, or blocking celebration modals.
 
 ### Phase 6. History, Drafts, Typed AI Ops, and Automated Proof
 
-- **History:** Immutable snapshots, typing grouped per active field within ~1.2 s, drag/hover previews excluded, single commit on release, undo toast on destructive removal, floating toolbar closes automatically if its target disappears.
-- **Drafts:** Save drafts atomically to local storage without login walls; validate on load so corrupt storage falls back cleanly; on sync conflict, preserve both copies.
-- **AI Inside the Solver:** AI helpers return typed `Op[]` patches, never raw HTML/CSS or unchecked DOM mutations. Every AI op passes through the exact same solver, renders a live canvas preview with a before/after diff list, and offers Keep (one undo step) or Discard.
-- **Automated Verification:** Run the abuse suite in [references/abuse-test.md](references/abuse-test.md) and the bundled audit script (`scripts/bloom-audit.mjs`) before showing or shipping. Measure real INP, CLS, frame timing, overflow at 390/1440/200% zoom, keyboard flow, and reduced motion. Visually inspect desktop and mobile screenshots of every state.
+- **History:** Immutable snapshots, typing grouped per field (~1.2 s), drag/hover previews excluded, single commit on release (including multi-select and ripple drops), undo toast on destructive removal, orphan popovers auto-closed.
+- **Drafts:** Atomic persistence without login walls, schema validation on load, conflict preservation.
+- **AI Inside the Solver:** AI helpers emit typed `Op[]` patches, never raw HTML/CSS or unchecked mutations, passed through the exact same pure solver, previewed live with a before/after summary, and committed as one undo step on Keep.
+- **Automated Verification:** Run the stress suite in [references/abuse-test.md](references/abuse-test.md) and, for web builds, `scripts/bloom-audit.mjs` to measure real INP, CLS, overflow (390/1440/200%), keyboard focus, and reduced motion. Visually inspect desktop and mobile captures before shipping.
 
 ## Architecture at a Glance
 
 | Layer | Owns | Never Does |
 |---|---|---|
-| `model.ts` | Semantic document, IDs, order, normalized frames, validation | Hold DOM nodes, viewport pixels, or drag state |
-| `solve.ts` | Bounds, bands, detents, taste offsets, seam merge, contrast/scrim repair, binary-search text fit | Read the DOM, run async work, mutate input state |
-| `stage/` | Live DOM/Canvas rendering, proximity/brass handles, ghosts, guides, focus order | Invent geometry outside the solver |
-| `drag.ts` | Gesture state machine, `window` pointer capture via `AbortController`, thresholds, cancel, commit | Commit framework state or history on `pointermove` |
-| `motion.ts` | 18-stop `linear(...)` landmark FLIP, Hooke's law spring loop, interruption handling, reduced-motion gate | Ease an active drag |
-| `sound.ts` | Lowpass-warmed foley engine, per-cue cooldowns, pitch variation, persistent mute | Play harsh beeps, block gestures, ignore mute/hidden/calm |
+| `model.ts` | Semantic document, IDs, order, normalized coords/ranges, validation | Hold DOM nodes, viewport pixels, or active drag state |
+| `solve.ts` | Bounds, rubber-band, hysteretic detents, ripple/separation, seams, taste offsets, contrast/scrim, text fit | Read the DOM, run async work, mutate input state |
+| `stage/` | Live DOM/Canvas/Native rendering, proximity handles, guides, ghosts, focus order | Invent geometry outside the solver |
+| `drag.ts` | Gesture state machine, velocity buffer, pointer capture, thresholds, cancel, commit | Re-render framework trees or push history on `pointermove` |
+| `motion.ts` | Velocity-preserving springs, 18-stop `linear(...)` FLIP, inertial camera, interruption handling, idle sleep | Ease an active drag or spin `rAF` while idle |
+| `sound.ts` | Optional lowpass-warmed foley / native haptics, cooldowns, pitch variation, persistent mute | Play harsh beeps, block gestures, ignore mute/hidden/calm |
 | `history.ts` | Immutable snapshots, field coalescing, mid-drag undo cancel, atomic drafts | Lose typed work or leave orphan panels open |
 
 ## Kill on Sight
 
-- Permanent right-hand inspector rails or modals required to edit visible canvas text or layout.
-- Permanent `[::]` drag chrome plastered across every section at rest, turning a live page into a card wireframe.
-- Easing, lag, or framework state thrashing during an active pointer drag.
-- Jumps when a rapid gesture interrupts an in-flight animation.
-- Raw pixel coordinates that shatter on mobile or at 200% zoom.
-- Warning banners for bad contrast or long text instead of automatic solver repair.
-- Measured INP >= 100 ms, CLS > 0, or spinners for local interactions.
-- Flat `#ffffff` walls, neutral `rgba(0,0,0,.2)` shadows, pure `#000` ink, or a second competing accent color.
-- AI-slop tells: italic accent words inside roman headings, all-caps tracked eyebrows everywhere, floating sparkle pills, colored stripe borders, decorative status dots, narrated helper text, or gimmicky filler widgets.
+- Permanent inspector sidebars or modal forms required to edit something already visible on the stage.
+- Permanent `[::]` drag chrome plastered over every block at rest.
+- Easing, lag, or React/framework component re-renders on `pointermove`.
+- Hard concrete boundary walls during drag where smooth rubber-banding belongs, or jittery snap lines without hysteresis.
+- Jumps when a rapid gesture interrupts an in-flight animation, or zoom that drifts away from the cursor.
+- Raw pixel coordinates that shatter across screen widths, aspect ratios, or 200% zoom.
+- Warning banners for bad contrast, overlaps, or long text instead of automatic solver repair.
+- Measured INP >= 100 ms, CLS > 0, idle `rAF` CPU burn, or spinners for local interactions.
+- Neutral `rgba(0,0,0,.2)` shadows, pure `#000` ink, competing accents, or AI-slop tells (italic accent words in roman headings, all-caps tracked eyebrows everywhere, sparkle pills, colored stripe borders, decorative pulsing dots, narrated helper copy).
 - Unchecked claims passed off as verified.
 
 ## Review Verdict Format
 
 ```text
-Bloom: PASS | BLOCK
+Bloom: PASS | BLOCK (Scope: Tier 1 | Tier 2 | Tier 3)
 
 Promises
 - Zero effort to credible result: PASS | BLOCK (evidence)
 - Endless customization: PASS | BLOCK (evidence)
 - Impossible to break / auto-repair: PASS | BLOCK (evidence)
-- Tactile, living craft: PASS | BLOCK (hero still + stop test)
+- Tactile, living craft: PASS | BLOCK (still + stop test)
 
 Ten Rules
 01. Software does the fitting: PASS | BLOCK (file or frame)
 02. Touch the thing itself: PASS | BLOCK (file or frame)
-03. Springs into place: PASS | BLOCK (trace or video frame)
+03. Springs into place: PASS | BLOCK (velocity/trace/frame)
 04. Instant answer: PASS | BLOCK (measured INP ms)
 05. No dead ends: PASS | BLOCK (undo + mid-drag cancel evidence)
 06. Everything fits: PASS | BLOCK (390 / 1440 / 200% zoom shots, CLS)
-07. Quiet chrome, honest light: PASS | BLOCK (accent count, shadow check, still)
-08. Tactile craft and foley: PASS | BLOCK (completion frame, audio spec)
+07. Quiet chrome, honest light: PASS | BLOCK (accent, shadows, resting still)
+08. Tactile craft, detents, and foley: PASS | BLOCK (detent/completion cue, audio/haptics spec)
 09. Stops you cold: PASS | BLOCK (still + category-leader comparison)
-10. Smooth always: PASS | BLOCK (frame trace, max frame ms)
+10. Smooth always: PASS | BLOCK (frame trace, zero move rerenders, idle sleep)
 
 Abuse suite: N passed, N failed, N not run
 Unchecked work: (explicit list, or None)
@@ -186,8 +209,9 @@ Unchecked work: (explicit list, or None)
 
 ## References and Tools
 
-- [references/standard.md](references/standard.md): formal definitions of all ten rules, canvas invariants, gesture state machine spec, and BLOCK criteria.
-- [references/solver-and-physics.md](references/solver-and-physics.md): production TypeScript blueprints for pointer drag, split-tree seam solving, Hooke's law continuous springs, landmark FLIP, magnetic snap, container-query multi-format artboards, OKLCH/WCAG contrast + scrim repair, binary-search text fit, studio foley audio, history, and typed AI ops.
-- [references/craft-and-atmosphere.md](references/craft-and-atmosphere.md): material and light architecture across any aesthetic world, direct-manipulation chrome discipline, foley design, earned micro-wonders, and the stop test.
-- [references/abuse-test.md](references/abuse-test.md): 40 worst-case stress tests, INP/CLS/frame-trace measurement recipe, and release checklist.
+- [references/standard.md](references/standard.md): formal definitions of all ten rules, Tier 1–3 scope matrix, universal invariants, gesture state machine contract, and BLOCK criteria.
+- [references/solver-and-physics.md](references/solver-and-physics.md): 14 production TypeScript blueprints: velocity-tracking `AbortController` drag, hyperbolic rubber-band limits, velocity-preserving springs & flick projection, hysteretic magnetic detents, cursor-anchored zoom & inertial pan, timeline ripple solver, spatial node separation, split-tree seam solving, Hooke's law continuous reflow, 18-stop `linear(...)` landmark FLIP, contrast/scrim repair, binary-search text fit, foley audio, and typed AI ops.
+- [references/surfaces-and-adapters.md](references/surfaces-and-adapters.md): concrete Bloom recipes for 8 surface archetypes (documents, websites, graphics/slides, infinite canvases/node graphs, timelines/calendars, live charts/data, lists/kanban/splits, scrubbers/controls) and 5 stacks (Vanilla DOM, React/Vue/Svelte, Canvas/WebGL, SwiftUI/UIKit, React Native/Flutter).
+- [references/craft-and-atmosphere.md](references/craft-and-atmosphere.md): five material worlds (Daylight Studio, Gallery Stone, Darkroom/Cinema, Swiss Utility, Living Sandbox), chrome discipline, foley/haptics calibration, earned details, and the stop test.
+- [references/abuse-test.md](references/abuse-test.md): 48 worst-case stress tests covering physics, spatial zoom, ripple, multi-select, framework render isolation, INP/CLS/frame traces, and accessibility.
 - [scripts/bloom-audit.mjs](scripts/bloom-audit.mjs): automated Chromium audit CLI checking INP, CLS, overflow (390/1440/200%), focus visibility, reduced motion, and visual-tell hygiene.

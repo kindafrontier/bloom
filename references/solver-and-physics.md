@@ -1,34 +1,50 @@
 # Bloom Solver and Physics Blueprints
 
-Battle-tested TypeScript patterns behind a fluid, impossible-to-break canvas editor. Adapt these shapes to your host codebase; keep pure solver functions completely free of DOM calls so they unit-test directly in Node.
+Production TypeScript patterns behind any fluid, impossible-to-break interactive surface. Keep every solver and physics function completely free of DOM calls so it unit-tests directly in Node and ports cleanly across React, Canvas, SwiftUI, Reanimated, and Flutter.
 
-## 1. Unified Pointer Gesture Controller
+## 1. Unified Pointer Controller with Velocity Tracker
 
-One `AbortController`-backed controller owns every drag, resize, seam slide, and scrub across the editor.
+One `AbortController`-backed controller owns every drag, resize, seam slide, trim, pan, and scrub, tracking an 80 ms sliding window of pointer samples so release hands true velocity (`vx, vy` in px/s) directly to your settle spring.
 
 ```ts
+export type Velocity = { vx: number; vy: number };
+
 export type DragHandlers = {
   threshold: number; // 3 px for mouse, 8 px for touch
   onStart?(down: PointerEvent): void;
-  onMove(ev: PointerEvent): void;
-  onFinish(commit: boolean): void;
+  onMove(ev: PointerEvent, velocity: Velocity): void;
+  onFinish(commit: boolean, velocity: Velocity): void;
 };
 
 export function watchDrag(down: PointerEvent, handlers: DragHandlers): () => void {
   const abort = new AbortController();
   const { signal } = abort;
   const { clientX, clientY, pointerId } = down;
+  const samples: Array<{ x: number; y: number; t: number }> = [{ x: clientX, y: clientY, t: performance.now() }];
   let active = false;
+
+  const velocityAt = (now: number): Velocity => {
+    const cutoff = now - 80;
+    while (samples.length > 2 && samples[0].t < cutoff) samples.shift();
+    const first = samples[0];
+    const last = samples[samples.length - 1];
+    const dt = (last.t - first.t) / 1000;
+    if (dt < 0.008) return { vx: 0, vy: 0 };
+    return { vx: (last.x - first.x) / dt, vy: (last.y - first.y) / dt };
+  };
 
   const end = (commit: boolean) => {
     if (signal.aborted) return;
     abort.abort();
-    if (active) handlers.onFinish(commit);
+    const v = commit ? velocityAt(performance.now()) : { vx: 0, vy: 0 };
+    if (active) handlers.onFinish(commit, v);
     active = false;
   };
 
   window.addEventListener("pointermove", (ev) => {
     if (ev.pointerId !== pointerId) return;
+    const now = performance.now();
+    samples.push({ x: ev.clientX, y: ev.clientY, t: now });
     if (!active) {
       if (Math.hypot(ev.clientX - clientX, ev.clientY - clientY) < handlers.threshold) return;
       active = true;
@@ -36,7 +52,7 @@ export function watchDrag(down: PointerEvent, handlers: DragHandlers): () => voi
       handlers.onStart?.(down);
     }
     ev.preventDefault();
-    handlers.onMove(ev);
+    handlers.onMove(ev, velocityAt(now));
   }, { passive: false, signal });
 
   window.addEventListener("pointerdown", (ev) => {
@@ -54,9 +70,218 @@ export function watchDrag(down: PointerEvent, handlers: DragHandlers): () => voi
 }
 ```
 
-## 2. Pure Split-Tree Layout and Seam Solver
+## 2. Hyperbolic Rubber-Band Resistance
 
-For multi-pane spreads, documents, and responsive workspaces, model layout as a normalized split tree (`Split | Zone`) rather than raw pixel boxes. Dragging a seam resizes adjacent panes smoothly, dragging past the shut threshold collapses cleanly, and `isLastRequired` protects core content from accidental erasure.
+Hard `Math.min / Math.max` clamping during a drag feels like hitting concrete. Stretch softly past boundaries with an asymptotic rubber-band curve while dragging, then spring cleanly back to `[min, max]` on release.
+
+```ts
+export function rubberBand(value: number, min: number, max: number, span = 120, tension = 0.55): number {
+  if (value >= min && value <= max) return value;
+  const edge = value < min ? min : max;
+  const over = Math.abs(value - edge);
+  const damped = (over * tension * span) / (over * tension + span);
+  return value < min ? min - damped : max + damped;
+}
+```
+
+## 3. Flick Projection and Velocity-Preserving Spring Handoff
+
+A quick flick toward the next drawer detent, carousel page, card slot, or column should land there naturally instead of snapping backward. Project where the pointer's momentum would carry the item, pick the nearest legal target, and hand the exact release velocity (`vx, vy`) into the spring.
+
+```ts
+export function projectLanding(position: number, velocityPxPerSec: number, decayPerMs = 0.996): number {
+  const rate = -1000 * Math.log(decayPerMs);
+  return position + velocityPxPerSec / rate;
+}
+
+export function chooseFlickTarget(
+  position: number,
+  velocity: number,
+  stops: number[],
+): number {
+  const projected = projectLanding(position, velocity);
+  let best = stops[0];
+  let bestDist = Infinity;
+  for (const s of stops) {
+    const d = Math.abs(projected - s);
+    if (d < bestDist) { bestDist = d; best = s; }
+  }
+  return best;
+}
+```
+
+## 4. Hysteretic Magnetic Detents (Zero Boundary Jitter)
+
+Plain distance checks flicker when the pointer sits right on the snap edge. Use a tighter `enter` radius to pull into a guide and a wider `exit` radius to break free, so magnetic guides lock crisply like physical brass detents.
+
+```ts
+export type DetentState = { lockedTarget: number | null };
+
+export function snapWithHysteresis(
+  raw: number,
+  targets: number[],
+  state: DetentState,
+  opts: { enter?: number; exit?: number } = {},
+): { value: number; guide: number | null; justSnapped: boolean } {
+  const enter = opts.enter ?? 1.4;
+  const exit = opts.exit ?? enter * 1.65;
+
+  if (state.lockedTarget !== null) {
+    if (Math.abs(raw - state.lockedTarget) <= exit) {
+      return { value: state.lockedTarget, guide: state.lockedTarget, justSnapped: false };
+    }
+    state.lockedTarget = null;
+  }
+
+  let bestTarget: number | null = null;
+  let bestDist = enter;
+  for (const t of targets) {
+    const d = Math.abs(raw - t);
+    if (d <= bestDist) { bestDist = d; bestTarget = t; }
+  }
+
+  if (bestTarget !== null) {
+    state.lockedTarget = bestTarget;
+    return { value: bestTarget, guide: bestTarget, justSnapped: true };
+  }
+  return { value: raw, guide: null, justSnapped: false };
+}
+```
+
+## 5. Cursor-Anchored Zoom and Inertial Pan Camera
+
+For infinite canvases, spatial boards, node graphs, maps, and zoomable timelines, keep the exact world coordinate under the cursor or pinch midpoint pinned while zooming, and decay pan velocity smoothly after release.
+
+```ts
+export type Camera = { x: number; y: number; zoom: number; vx: number; vy: number };
+
+export function screenToWorld(cam: Camera, sx: number, sy: number): { x: number; y: number } {
+  return { x: (sx - cam.x) / cam.zoom, y: (sy - cam.y) / cam.zoom };
+}
+
+export function zoomAtPoint(
+  cam: Camera,
+  nextZoomRaw: number,
+  anchorScreenX: number,
+  anchorScreenY: number,
+  minZoom = 0.2,
+  maxZoom = 4,
+): Camera {
+  const zoom = Math.max(minZoom, Math.min(maxZoom, nextZoomRaw));
+  const wx = (anchorScreenX - cam.x) / cam.zoom;
+  const wy = (anchorScreenY - cam.y) / cam.zoom;
+  return {
+    ...cam,
+    zoom,
+    x: anchorScreenX - wx * zoom,
+    y: anchorScreenY - wy * zoom,
+  };
+}
+
+export function stepCameraInertia(cam: Camera, dtSeconds: number, friction = 7.5): boolean {
+  const dt = Math.min(0.032, Math.max(0.001, dtSeconds));
+  const decay = Math.exp(-friction * dt);
+  cam.x += cam.vx * dt;
+  cam.y += cam.vy * dt;
+  cam.vx *= decay;
+  cam.vy *= decay;
+  if (Math.hypot(cam.vx, cam.vy) < 4) {
+    cam.vx = 0; cam.vy = 0;
+    return false;
+  }
+  return true;
+}
+```
+
+## 6. Timeline / Track Ripple and Collision Solver
+
+When dragging a clip, calendar block, or roadmap bar on a shared track, neighbors ripple cleanly out of the way rather than overlapping. Feed the returned target positions into your spring engine for fluid 60 fps displacement.
+
+```ts
+export type Clip = { id: string; start: number; duration: number; locked?: boolean };
+
+export function solveTrackMove(
+  clips: Clip[],
+  movingId: string,
+  desiredStart: number,
+  opts: { minStart?: number; gap?: number } = {},
+): Clip[] {
+  const minStart = opts.minStart ?? 0;
+  const gap = opts.gap ?? 0;
+  const active = clips.find((c) => c.id === movingId);
+  if (!active) return clips;
+
+  const placed: Clip = { ...active, start: Math.max(minStart, desiredStart) };
+  const others = clips
+    .filter((c) => c.id !== movingId)
+    .map((c) => ({ ...c }))
+    .sort((a, b) => a.start - b.start);
+
+  const out: Clip[] = [];
+  let cursor = minStart;
+
+  for (const c of others) {
+    const end = c.start + c.duration;
+    const activeEnd = placed.start + placed.duration;
+    const overlaps = c.start < activeEnd + gap && end + gap > placed.start;
+    if (overlaps && !c.locked) {
+      c.start = Math.max(activeEnd + gap, cursor);
+    } else if (c.start < cursor && !c.locked) {
+      c.start = cursor;
+    }
+    cursor = Math.max(cursor, c.start + c.duration + gap);
+    out.push(c);
+  }
+  out.push(placed);
+  return out.sort((a, b) => a.start - b.start);
+}
+```
+
+## 7. Spatial Board / Node Collision Avoidance
+
+When dropping cards, sticky notes, or graph nodes onto a spatial canvas, gently separate overlapping boxes around the active item so nothing gets buried underneath another card.
+
+```ts
+export type Box = { id: string; x: number; y: number; w: number; h: number; pinned?: boolean };
+
+export function separateRects(boxes: Box[], anchorId: string, pad = 12, passes = 8): Box[] {
+  const next = boxes.map((b) => ({ ...b }));
+  for (let p = 0; p < passes; p++) {
+    let moved = false;
+    for (let i = 0; i < next.length; i++) {
+      for (let j = i + 1; j < next.length; j++) {
+        const a = next[i], b = next[j];
+        const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + pad;
+        const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + pad;
+        if (ox <= 0 || oy <= 0) continue;
+
+        const aFixed = a.id === anchorId || a.pinned;
+        const bFixed = b.id === anchorId || b.pinned;
+        if (aFixed && bFixed) continue;
+
+        const shareA = aFixed ? 0 : bFixed ? 1 : 0.5;
+        const shareB = 1 - shareA;
+        if (ox < oy) {
+          const dir = a.x + a.w / 2 <= b.x + b.w / 2 ? -1 : 1;
+          a.x += dir * ox * shareA;
+          b.x -= dir * ox * shareB;
+        } else {
+          const dir = a.y + a.h / 2 <= b.y + b.h / 2 ? -1 : 1;
+          a.y += dir * oy * shareA;
+          b.y -= dir * oy * shareB;
+        }
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return next;
+}
+```
+
+## 8. Pure Split-Tree Layout and Seam Solver
+
+Model multi-pane spreads, IDE workspaces, and document canvases as a normalized split tree (`Split | Zone`). Dragging a seam past its shut threshold folds the collapsed pane cleanly while protecting the last required content zone.
 
 ```ts
 export type Zone = { id: string; kind: "primary" | "notes" | "media" | "empty"; weight?: number };
@@ -102,9 +327,9 @@ function normalize(xs: number[]): number[] {
 }
 ```
 
-## 3. Hooke's Law Continuous Spring Engine (Canvas Reflow)
+## 9. Hooke's Law Continuous Spring Engine (Canvas, Boards, Charts)
 
-When dragging a margin, column seam, or floating plate over live typeset content, compute target positions on every pointer move and integrate every word or block with a dt-clamped damped spring. Interruption is inherently seamless because velocity and current position persist continuously.
+Run a dt-clamped semi-implicit Euler spring per word, card, bar, or node. Interruption is inherently seamless because velocity (`vx, vy`) and position persist continuously, and the loop returns `false` when settled so your render loop sleeps at 0% idle CPU.
 
 ```ts
 export type SpringItem = { x: number; y: number; vx: number; vy: number; tx: number; ty: number; a: number; ta: number };
@@ -142,9 +367,9 @@ export function stepSprings(items: Iterable<SpringItem>, dtSeconds: number, redu
 }
 ```
 
-## 4. Critically-Damped 18-Stop `linear(...)` Landmark FLIP
+## 10. Critically-Damped 18-Stop `linear(...)` Landmark FLIP
 
-For DOM editors (website builders, section canvases, template switchers), snapshot both outer sections and inner landmarks (hero photo, headline column, figures) right before the DOM mutation, cancel any in-flight animations, and animate with a true spring curve (~3.5% overshoot).
+For DOM editors, kanban boards, reorderable lists, and layout switchers, snapshot both outer sections and inner landmarks before mutating, cancel in-flight animations first, and morph on a real spring curve (~3.5% overshoot).
 
 ```ts
 const SPRING_STOPS = [
@@ -194,9 +419,9 @@ export function flipMorph(root: HTMLElement, selectors: string, mutate: () => vo
 }
 ```
 
-## 5. Multi-Axis Magnetic Snap and Taste-Offset Bands
+## 11. Multi-Axis Snap and Taste-Offset Bands
 
-Snap to artboard margins, center lines, and sibling edges within a screen-pixel tolerance converted to normalized units, then clamp back into legal bounds. Preserve taste offsets whenever the container band changes.
+Snap to artboard margins, centerlines, and sibling edges, and carry the user's chosen offset relative to the old default when switching trim, column count, or aspect ratio.
 
 ```ts
 export function snapAxis(
@@ -228,9 +453,9 @@ export function carryTasteOffset(
 }
 ```
 
-## 6. Color, Tinted-Shadow, and Adaptive Photo-Scrim Solver
+## 12. Color, Tinted-Shadow, and Adaptive Photo-Scrim Solver
 
-Never warn a user that their brand color fails contrast. Resolve it mathematically into WCAG compliance, soften excessive neon saturation into the host surface world, derive hue-tinted shadow RGB channels, and calculate an adaptive scrim opacity for photography.
+Repair failing brand colors automatically into WCAG compliance, derive surface-tinted shadows without raw black, and deepen photographic scrims only as much as needed for clean legibility.
 
 ```ts
 type RGB = [number, number, number];
@@ -269,11 +494,27 @@ export function repairContrast(fg: RGB, bg: RGB, minRatio = 4.5): RGB {
   }
   return best;
 }
+
+export function solvePhotoScrim(samplePhotoRgb: RGB, textRgb: RGB, minRatio = 4.5): number {
+  const scrimRgb: RGB = luminance(textRgb) > 0.5 ? [20, 17, 14] : [250, 247, 240];
+  let lo = 0, hi = 0.85, best = 0.85;
+  for (let i = 0; i < 12; i++) {
+    const a = (lo + hi) / 2;
+    const blended: RGB = [
+      Math.round(samplePhotoRgb[0] * (1 - a) + scrimRgb[0] * a),
+      Math.round(samplePhotoRgb[1] * (1 - a) + scrimRgb[1] * a),
+      Math.round(samplePhotoRgb[2] * (1 - a) + scrimRgb[2] * a),
+    ];
+    if (contrastRatio(textRgb, blended) >= minRatio) { best = a; hi = a; }
+    else { lo = a; }
+  }
+  return Math.round(best * 100) / 100;
+}
 ```
 
-## 7. Exact Binary-Search Typography Auto-Fit
+## 13. Exact Binary-Search Typography Auto-Fit
 
-Replace rough string-length guesses with exact measurement (Canvas `measureText` or offscreen/DOM overflow check) so runaway titles never clip and short headlines keep full presence.
+Measure actual line count and overflow via binary search so runaway titles, narrow columns, and crowded chart labels never clip while short headlines keep full presence.
 
 ```ts
 export function fitFontSize(
@@ -294,9 +535,9 @@ export function fitFontSize(
 }
 ```
 
-## 8. Studio Foley Audio Engine
+## 14. Studio Foley Audio, Coalesced History, and Typed AI Ops
 
-Warm lowpass master bus, per-cue cooldown map, ±2.5% pitch and ±5% gain micro-variation, and strict guards for `document.hidden`, `userActivation`, and `prefers-reduced-motion`.
+Route optional foley through a warm 5.4 kHz lowpass bus with cooldowns, pitch/gain micro-variation, and strict guards for `document.hidden`, `userActivation`, and `prefers-reduced-motion`.
 
 ```ts
 export type Cue = "lift" | "tick" | "plop" | "paper" | "pick" | "chime" | "publish";
@@ -346,12 +587,14 @@ export function createFoley(storageKey: string) {
 }
 ```
 
-## 9. Coalesced Immutable History and Typed AI Ops
+Coalesce typing within ~1.2 s per field and route every AI edit through typed `Op[]` patches into the exact same solver:
 
 ```ts
 export type Op =
   | { op: "setText"; id: string; field: string; value: string }
   | { op: "reorder"; order: string[] }
+  | { op: "moveItem"; id: string; x: number; y: number }
+  | { op: "setRange"; id: string; start: number; duration: number }
   | { op: "setPalette"; accent: string }
   | { op: "placePhoto"; targetId: string; photoId: string; side: "left" | "right" };
 
@@ -359,5 +602,3 @@ export function applyOps<Doc>(doc: Doc, ops: Op[], reduce: (d: Doc, o: Op) => Do
   return solve(ops.reduce(reduce, doc));
 }
 ```
-
-Every AI suggestion returns `Op[]`, runs through `applyOps` with the exact same `solve` function as pointer drags, previews live on the canvas with a before/after summary, and commits as one single undo step on Keep.

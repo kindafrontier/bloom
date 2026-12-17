@@ -1,21 +1,21 @@
 # Bloom
 
-**A design-engineering standard and installable skill for direct-manipulation canvas editors.**
+**A universal design-engineering standard and installable skill for fluid, direct-manipulation interfaces.**
 
-Bloom specifies how to build website builders, spread and book studios, graphic and poster editors, and any visual canvas where a person drags, resizes, reorders, drops, recolors, and types directly on the live work. It combines pure constraint solvers, continuous spring physics, landmark-level FLIP morphing, studio foley audio, and quiet chrome into one testable bar.
+Bloom specifies how to build any surface where a person touches, drags, scrubs, zooms, resizes, reorders, drops, or edits live work: reorderable lists, kanban boards, calendars, timelines, interactive charts, spatial canvases, node graphs, block documents, website builders, spread studios, graphic editors, and native mobile or desktop apps. It pairs pure constraint solvers with velocity-preserving spring physics, rubber-band limits, hysteretic magnetic detents, quiet chrome, and stack adapters for Vanilla DOM, React/Vue/Svelte, Canvas/WebGL, SwiftUI, Reanimated, and Flutter.
 
 Four promises hold together at once:
 
-- **Zero effort to a credible result.** Intent goes in; a well-set layout comes out on frame one, with no setup wizard.
+- **Zero effort to a credible result.** Intent goes in; a well-set result comes out on frame one, with no setup wizard.
 - **Endless customization.** Every preset is a mutable seed recipe. No door locks after choosing a starting point.
-- **Impossible to break, hard to make ugly.** A pure solver sits between the hand and the render, repairing bad contrast, runaway titles, collisions, and out-of-bounds geometry instead of scolding.
-- **Tactile, living craft.** Real spring physics, directional light, honest materials, quiet foley audio, and chrome that disappears at rest.
+- **Impossible to break, hard to make ugly.** A pure solver sits between the hand and the render, repairing collisions, bad contrast, runaway titles, and out-of-bounds geometry instead of scolding.
+- **Tactile, living craft.** Velocity-preserving springs, rubber-band boundaries, directional light, honest materials across any product aesthetic, optional foley or haptics, and chrome that disappears at rest.
 
 ![Bloom showcase homepage](docs/images/hero-desktop.jpg)
 
-## Watch all three studios
+## Watch all three reference studios
 
-One unedited Chromium capture across the live workbench: dragging a photograph plate through springing book text on the Open Spread, morphing layout and repairing five abuses on the Website canvas, and switching formats on the Poster stage.
+One locked-frame 30 fps Chromium capture across the live workbench: dragging a photograph plate through springing book text on the Open Spread, morphing layout and repairing five abuses on the Website canvas, and switching formats on the Poster stage.
 
 ![Bloom three-studio demo](docs/media/bloom-demo.gif)
 
@@ -64,11 +64,12 @@ Full-bleed studio mat with zero permanent right-hand inspector sidebar. One sema
 
 | Path | What it holds |
 | --- | --- |
-| [`SKILL.md`](SKILL.md) | The Hard Floor, Ten Rules, six-phase build sequence, seven-layer architecture, kill-on-sight list, and review verdict template. |
-| [`references/standard.md`](references/standard.md) | Formal canvas invariants, discriminated-union gesture state machine contract, and full builder tests and BLOCK conditions. |
-| [`references/solver-and-physics.md`](references/solver-and-physics.md) | Production TypeScript blueprints: `AbortController` pointer drag, split-tree seam solving, Hooke's law continuous springs, 18-stop `linear(...)` landmark FLIP, magnetic snap, contrast repair, binary-search text fit, lowpass foley audio, and typed AI ops. |
-| [`references/craft-and-atmosphere.md`](references/craft-and-atmosphere.md) | Material and directional light discipline across light and dark aesthetic worlds, chrome restraint, foley sound design, and the stop test. |
-| [`references/abuse-test.md`](references/abuse-test.md) | Forty worst-case verification checks covering drags, break-UI extremes, history, INP, CLS, zoom, keyboard, and reduced motion. |
+| [`SKILL.md`](SKILL.md) | Three adoption scopes (Tier 1 Tactile Surface, Tier 2 Fluid Workspace, Tier 3 Creative Studio), the Hard Floor, Ten Rules, six-phase build sequence, seven-layer architecture, kill-on-sight list, and review verdict template. |
+| [`references/standard.md`](references/standard.md) | Tier scope matrix, universal invariants, discriminated-union gesture state machine contract, and full builder tests and BLOCK conditions. |
+| [`references/solver-and-physics.md`](references/solver-and-physics.md) | 14 production TypeScript blueprints: velocity-tracking `AbortController` drag, hyperbolic rubber-band limits, velocity-preserving springs & flick projection, hysteretic magnetic detents, cursor-anchored zoom & inertial pan, timeline ripple solver, spatial node separation, split-tree seam solving, Hooke's law continuous springs, 18-stop `linear(...)` landmark FLIP, contrast & scrim repair, binary-search text fit, lowpass foley audio, and typed AI ops. |
+| [`references/surfaces-and-adapters.md`](references/surfaces-and-adapters.md) | Concrete recipes for eight surface archetypes (documents, websites, graphics/slides, infinite canvases/node graphs, timelines/calendars, live charts/tables, kanban/lists/splits, scrubbers/controls) and five stacks (Vanilla DOM, React/Vue/Svelte zero-rerender drags, Canvas/WebGL, SwiftUI/UIKit, React Native/Flutter). |
+| [`references/craft-and-atmosphere.md`](references/craft-and-atmosphere.md) | Five material worlds (Daylight Studio, Gallery Stone, Darkroom/Cinema, Swiss Utility, Living Sandbox), chrome restraint, foley/haptics calibration, and the stop test. |
+| [`references/abuse-test.md`](references/abuse-test.md) | Forty-eight worst-case stress tests covering drags, flicks, rubber-band limits, detent hysteresis, cursor zoom, ripple collisions, multi-select, framework re-render isolation, idle CPU rest, INP, CLS, zoom, keyboard, and reduced motion. |
 | [`scripts/bloom-audit.mjs`](scripts/bloom-audit.mjs) | Automated Chromium CLI audit checking real INP (< 100 ms), CLS (= 0), horizontal overflow (390 / 1440 / 200%), focus visibility, reduced motion, and CSS hygiene. |
 | [`docs/`](docs/) | Zero-build static showcase site and three live reference studios. |
 
@@ -92,11 +93,11 @@ Works with Claude Code, Codex, and any agent harness reading `~/.agents/skills`.
 
 Ask for it directly or by task:
 
-> "Build this canvas editor to the Bloom standard."
+> "Build this timeline editor to the Bloom standard with ripple push and magnetic detents."
+
+> "Make this React kanban board feel fluid with zero re-renders during drag and velocity springs."
 
 > "Audit this editor against Bloom and score all ten rules with measurements."
-
-> "Replace the sidebar inspector with direct manipulation, spring FLIP, and auto-repair."
 
 ## The ten rules
 
