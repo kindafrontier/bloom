@@ -1,1042 +1,857 @@
-// The live website canvas: direct manipulation, a solver behind every edit,
-// one-step undo, and a beauty layer that stays out of the way.
+// Studio 2: Morphing Website Canvas.
+// Pure finished website at rest. Hover reveals quiet hairline framing and direct handles.
+// Supports landmark-level FLIP layout morphing, desktop/phone frame morphing,
+// 1:1 pointer drag reorder, hero split resize with detent, left/right photo drop,
+// inline text editing with binary-search auto-fit, Try to break it, Publish sweep, and undo/redo.
 
-import { resolvePalette, applyPalette, resolveInk, contrast, normalizeHex, BOTANICAL, PAPER, INK } from './palette.js';
+import { resolvePalette, applyPalette, resolveInk, normalizeHex, PALETTES, PAPER, INK } from './palette.js';
 import { Sound } from './sound.js';
-import { growIn, flip, petals, glint, leaf, reduced, sleep } from './motion.js';
-import { status, pulse } from './ui.js';
+import { flipMorph, growIn, motes, glint, reduced } from './motion.js';
+import { announce, toast, watchDrag } from './ui.js';
 
-const STORAGE_KEY = 'bloom.demo.site.v2';
-const PHOTO_MIN = 32;
-const PHOTO_MAX = 52;
-const PHOTO_DETENT = 42;
-const BUBBLE = 42;
+const STORAGE_KEY = 'bloom.studio.site.v2';
+const PHOTO_MIN = 34;
+const PHOTO_MAX = 56;
+const PHOTO_DETENT = 45;
 
-const SEEDS = {
-  quiet: {
-    label: 'Quiet',
-    swatch: 'moss',
-    accent: BOTANICAL.moss,
-    title: 'A small church with a wide table.',
-    lead: 'Come as you are. Coffee is on, the kids have a place, and there is always room for one more chair.',
+const PHOTOS = {
+  studio: { src: 'assets/photos/studio.webp', label: 'Studio table' },
+  courtyard: { src: 'assets/photos/courtyard.webp', label: 'Courtyard' },
+  table: { src: 'assets/photos/table.webp', label: 'Morning table' },
+  path: { src: 'assets/photos/path.webp', label: 'Ridge path' },
+};
+
+const LAYOUTS = {
+  editorial: { label: 'Editorial', title: 'Stoneware and letterpress, made slowly by hand.' },
+  monograph: { label: 'Monograph', title: 'Objects shaped by clay, linen, and morning light.' },
+  gallery: { label: 'Gallery', title: 'Small editions from our Portland workshop.' },
+};
+
+const BASE_TEXT = {
+  brand: 'Alder & Loom',
+  navMeta: 'Portland, OR',
+  overline: 'Open studio, Thursday to Sunday',
+  title: LAYOUTS.editorial.title,
+  lead: 'We throw tableware in unglazed stoneware and print short-run monographs on cotton rag. Stop in to see the kiln yard or pull a proof.',
+  ctaPrimary: 'Book a studio visit',
+  programTitle: 'This month in the workshop',
+  p0Day: 'Thu 18', p0Title: 'Wheel throwing', p0Meta: '6:00 pm, Clay room',
+  p1Day: 'Sat 20', p1Title: 'Open kiln firing', p1Meta: '10:00 am, Courtyard',
+  p2Day: 'Sun 28', p2Title: 'Letterpress folio', p2Meta: '1:00 pm, Press table',
+  visitTitle: 'Visit the courtyard',
+  visitBody: 'No appointment needed on weekends. Coffee is on the bench by ten, and every vessel on the shelf can be held before you take it home.',
+  visitCta: 'Get directions',
+};
+
+const EXTRA_SEEDS = {
+  editions: {
+    tag: 'Editions',
+    heading: 'Autumn stoneware edition',
+    body: 'Forty hand-thrown pouring bowls glazed in wood ash and pale iron. Fired in a single reduction cycle and numbered on the foot.',
+    cta: 'View the catalog',
   },
-  harvest: {
-    label: 'Harvest',
-    swatch: 'honey',
-    accent: BOTANICAL.honey,
-    title: 'There is a seat here for you.',
-    lead: 'Good food, old songs, and people who will learn your name before the coffee goes cold.',
+  journal: {
+    tag: 'Notes',
+    heading: 'On paper weight and ink',
+    body: 'Why we print our studio notebooks on 160 gsm mould-made rag and mix our own warm umber ink from linseed oil and earth pigments.',
+    cta: 'Read the essay',
   },
-  morning: {
-    label: 'Morning',
-    swatch: 'morning',
-    accent: BOTANICAL.morning,
-    title: 'Sunday mornings, made gentle.',
-    lead: 'A quiet hour, a clear word, and room to breathe before the week begins again.',
+  private: {
+    tag: 'Commissions',
+    heading: 'Tableware for restaurants',
+    body: 'We partner with two kitchens each season to design stackable plates, pitchers, and linen menus that wear gracefully over years of service.',
+    cta: 'Start a conversation',
   },
 };
 
-const EXTRAS = {
-  give: {
-    title: 'Give',
-    heading: 'Give with a cheerful hand',
-    body: 'Every gift keeps the pantry full and the lights on for the next family that walks in.',
-    cta: 'Give online',
-  },
-  announce: {
-    title: 'Announcements',
-    heading: 'News from the porch',
-    body: 'The fall supper is on the fifteenth. Bring a dish if you can, and a chair if you think of it.',
-    cta: 'See the calendar',
-  },
-};
+const EXTRA_KEYS = ['editions', 'journal', 'private'];
+const BASE_ORDER = ['hero', 'program', 'visit'];
+const RUNAWAY_TITLE = 'Stoneware, hand-pulled cotton rag letterpress monographs, wood-ash tableware, and quiet coastal workshop gatherings every weekend in Portland.';
 
-const LONG_TITLE = 'A small church with a wide table and a warm welcome for every single neighbor, traveler, and friend who comes through the door.';
-
-const GRIP_SVG = '<svg viewBox="0 0 12 16" aria-hidden="true"><g fill="currentColor"><circle cx="3.5" cy="4" r="1.5"/><circle cx="8.5" cy="4" r="1.5"/><circle cx="3.5" cy="8" r="1.5"/><circle cx="8.5" cy="8" r="1.5"/><circle cx="3.5" cy="12" r="1.5"/><circle cx="8.5" cy="12" r="1.5"/></g></svg>';
-
-let els = {};
-let state = null;
-let past = [];
-let future = [];
-let typing = null;
-let brandBefore = null;
-let activeDrag = null;
-let busy = false;
-let suppressChipClick = false;
-let breakTimer = 0;
-
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const clone = (v) => JSON.parse(JSON.stringify(v));
-const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
-const widthClamp = (w) => clamp(Math.round(w), PHOTO_MIN, PHOTO_MAX);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-function freshState() {
+function defaultState() {
   return {
-    palette: { name: 'moss', accent: BOTANICAL.moss },
-    order: ['hero', 'week', 'visit'],
-    title: SEEDS.quiet.title,
-    lead: SEEDS.quiet.lead,
-    seed: 'quiet',
-    photoPlaced: false,
+    layout: 'editorial',
+    palette: { name: 'moss', accent: PALETTES.moss },
+    order: [...BASE_ORDER],
+    text: { ...BASE_TEXT },
+    extras: {},
+    heroPhoto: 'studio',
+    visitPhoto: null,
+    visitPhotoSide: 'right',
     photoWidth: PHOTO_DETENT,
     ink: INK,
   };
 }
 
-function validState(raw) {
-  if (!raw || typeof raw !== 'object') return null;
-  const base = freshState();
-  const order = Array.isArray(raw.order) ? raw.order.filter((id) => id === 'hero' || id === 'week' || id === 'visit' || id in EXTRAS) : base.order;
-  const unique = [...new Set(order)];
-  for (const must of ['hero', 'week', 'visit']) if (!unique.includes(must)) unique.push(must);
+function sanitize(raw) {
+  const base = defaultState();
+  if (!raw || typeof raw !== 'object') return base;
+  const order = Array.isArray(raw.order)
+    ? [...new Set(raw.order.filter((id) => BASE_ORDER.includes(id) || /^[a-z]+(-\d+)?$/.test(String(id))))]
+    : [...BASE_ORDER];
+  for (const req of BASE_ORDER) if (!order.includes(req)) order.push(req);
+
+  const text = { ...base.text };
+  if (raw.text && typeof raw.text === 'object') {
+    for (const k of Object.keys(base.text)) {
+      if (typeof raw.text[k] === 'string') text[k] = raw.text[k].slice(0, 320);
+    }
+  }
+  const extras = {};
+  if (raw.extras && typeof raw.extras === 'object') {
+    for (const id of order) {
+      if (BASE_ORDER.includes(id) || !raw.extras[id]) continue;
+      const e = raw.extras[id];
+      const seed = EXTRA_SEEDS[id.split('-')[0]] || EXTRA_SEEDS.editions;
+      extras[id] = {
+        tag: seed.tag,
+        heading: typeof e.heading === 'string' ? e.heading.slice(0, 180) : seed.heading,
+        body: typeof e.body === 'string' ? e.body.slice(0, 480) : seed.body,
+        cta: typeof e.cta === 'string' ? e.cta.slice(0, 56) : seed.cta,
+      };
+    }
+  }
   return {
-    palette: raw.palette && normalizeHex(raw.palette.accent) ? { name: raw.palette.name ?? null, accent: normalizeHex(raw.palette.accent) } : base.palette,
-    order: unique,
-    title: typeof raw.title === 'string' ? raw.title.slice(0, 400) : base.title,
-    lead: typeof raw.lead === 'string' ? raw.lead.slice(0, 800) : base.lead,
-    seed: raw.seed in SEEDS ? raw.seed : 'quiet',
-    photoPlaced: Boolean(raw.photoPlaced),
-    photoWidth: widthClamp(Number(raw.photoWidth) || PHOTO_DETENT),
+    layout: raw.layout in LAYOUTS ? raw.layout : 'editorial',
+    palette: raw.palette && normalizeHex(raw.palette.accent)
+      ? { name: raw.palette.name ?? null, accent: normalizeHex(raw.palette.accent) }
+      : base.palette,
+    order,
+    text,
+    extras,
+    heroPhoto: raw.heroPhoto in PHOTOS ? raw.heroPhoto : 'studio',
+    visitPhoto: raw.visitPhoto in PHOTOS ? raw.visitPhoto : null,
+    visitPhotoSide: raw.visitPhotoSide === 'left' ? 'left' : 'right',
+    photoWidth: clamp(Math.round(Number(raw.photoWidth) || PHOTO_DETENT), PHOTO_MIN, PHOTO_MAX),
     ink: normalizeHex(raw.ink) || INK,
   };
 }
 
-function save() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* keep going without storage */ }
-}
+export function createSiteStudio({ onHistoryChange } = {}) {
+  const frame = document.getElementById('site-frame');
+  const site = document.getElementById('site-canvas');
+  const dock = document.getElementById('site-dock');
+  const photoTray = document.getElementById('site-photo-tray');
+  const photoToggle = document.getElementById('site-photos-btn');
+  const livePill = document.getElementById('site-live-pill');
+  const deviceSeg = document.getElementById('device-seg');
+  if (!frame || !site) return null;
 
-function load() {
-  try {
-    if (new URLSearchParams(location.search).has('fresh')) { localStorage.removeItem(STORAGE_KEY); return freshState(); }
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const s = validState(JSON.parse(raw));
-      if (s) return s;
+  let state = load();
+  let past = [];
+  let future = [];
+  let activeDrag = null;
+  let typingTimer = null;
+  let typingBefore = null;
+  let device = 'desktop';
+  let trayOpen = false;
+  let publishTimer = null;
+
+  const heroGrid = () => site.querySelector('#site-hero-grid');
+  const heroPhotoEl = () => site.querySelector('#site-hero-photo');
+  const heroImg = () => site.querySelector('#site-hero-img');
+  const heroGrip = () => site.querySelector('#site-photo-grip');
+  const heroBubble = () => site.querySelector('#site-photo-bubble');
+  const visitEl = () => site.querySelector('[data-id="visit"]');
+  const visitPhotoWrap = () => site.querySelector('#site-visit-photo');
+  const visitPhotoImg = () => site.querySelector('#site-visit-img');
+
+  function load() {
+    try {
+      if (new URLSearchParams(location.search).has('fresh')) {
+        localStorage.removeItem(STORAGE_KEY);
+        return defaultState();
+      }
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return sanitize(JSON.parse(raw));
+    } catch {}
+    return defaultState();
+  }
+
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  }
+
+  function notifyHistory() {
+    onHistoryChange?.({ canUndo: past.length > 0, canRedo: future.length > 0 });
+  }
+
+  function pushHistory(prev) {
+    if (JSON.stringify(prev) === JSON.stringify(state)) return;
+    past.push(prev);
+    if (past.length > 60) past.shift();
+    future = [];
+    save();
+    notifyHistory();
+  }
+
+  function flushTyping() {
+    if (typingBefore) {
+      pushHistory(typingBefore);
+      typingBefore = null;
     }
-  } catch { /* ignore corrupt drafts */ }
-  return freshState();
-}
-
-function updateHistoryButtons() {
-  if (!els.undo) return;
-  els.undo.disabled = busy || past.length === 0;
-  els.redo.disabled = busy || future.length === 0;
-}
-
-function pushHistory(before) {
-  if (JSON.stringify(before) === JSON.stringify(state)) { save(); return false; }
-  past.push(before);
-  if (past.length > 80) past.shift();
-  future.length = 0;
-  updateHistoryButtons();
-  save();
-  return true;
-}
-
-function finishTyping() {
-  if (!typing) return;
-  const { before, timer } = typing;
-  clearTimeout(timer);
-  typing = null;
-  pushHistory(before);
-}
-
-function cancelActiveDrag() {
-  if (activeDrag) activeDrag.cancel();
-}
-
-/* ---------- applying state ---------- */
-
-function applyTitle() {
-  const scale = Math.max(0.56, Math.min(1, Math.sqrt(34 / Math.max(10, (state.title || '').trim().length))));
-  els.site.style.setProperty('--title-scale', scale.toFixed(3));
-  els.titleEl.setAttribute('data-scale', scale.toFixed(2));
-  return scale;
-}
-
-function markSwatch(accent) {
-  const norm = normalizeHex(accent);
-  for (const b of els.swatches.querySelectorAll('.swatch')) {
-    const on = normalizeHex(b.dataset.accent) === norm;
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', String(on));
+    clearTimeout(typingTimer);
   }
-}
 
-function applyPaletteState() {
-  const res = resolvePalette(state.palette.accent, PAPER);
-  applyPalette(els.site, res);
-  markSwatch(state.palette.accent);
-  if (document.activeElement !== els.brandInput) els.brandInput.value = normalizeHex(state.palette.accent) || BOTANICAL.moss;
-  els.site.dataset.palette = state.palette.name || 'custom';
-  return res;
-}
-
-function applyInkState() {
-  const ink = resolveInk(state.ink, PAPER);
-  els.site.style.setProperty('--site-ink', ink);
-  return ink;
-}
-
-function markSeeds() {
-  for (const b of els.seeds.querySelectorAll('.seed')) {
-    const seed = SEEDS[b.dataset.seed];
-    const on = Boolean(seed) && seed.swatch === state.palette.name;
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', String(on));
-  }
-}
-
-function applyPhotoWidth({ showBubble = false } = {}) {
-  state.photoWidth = widthClamp(state.photoWidth);
-  els.heroGrid.style.setProperty('--photo-w', `${state.photoWidth}%`);
-  const balanced = Math.abs(state.photoWidth - PHOTO_DETENT) < 0.75;
-  els.bubble.textContent = balanced ? `${PHOTO_DETENT}% · Balanced` : `${state.photoWidth}%`;
-  els.photoGrip.setAttribute('aria-valuenow', String(state.photoWidth));
-  els.photoGrip.setAttribute('aria-valuetext', `${state.photoWidth} percent${balanced ? ', balanced' : ''}`);
-  if (showBubble) {
-    els.heroPhoto.classList.add('show-bubble');
-    clearTimeout(applyPhotoWidth._t);
-    applyPhotoWidth._t = setTimeout(() => els.heroPhoto.classList.remove('show-bubble'), 1100);
-  }
-}
-
-function applyPhoto({ animate = false } = {}) {
-  els.visit.classList.toggle('has-photo', state.photoPlaced);
-  els.visit.classList.remove('dropping');
-  els.visitPhoto.hidden = !state.photoPlaced;
-  els.photoChip.classList.toggle('used', state.photoPlaced);
-  els.photoChip.setAttribute('aria-disabled', String(state.photoPlaced));
-  els.photoChipNote.textContent = state.photoPlaced ? 'placed beside the words' : 'drag onto the paragraph';
-  els.trayNote.textContent = state.photoPlaced
-    ? 'The paragraph kept every word. Undo or the remove button puts the photo back.'
-    : 'Drop it on Visit. The words stay exactly where they are.';
-  if (animate && state.photoPlaced) growIn(els.visitPhoto, 'photo');
-}
-
-function createExtraBlock(kind) {
-  const spec = EXTRAS[kind];
-  const section = document.createElement('section');
-  section.className = 'blk blk-extra';
-  section.dataset.id = kind;
-  section.dataset.title = spec.title;
-  section.innerHTML = `
-    <div class="blk-bar">
-      <button class="grip" type="button" aria-label="Move the ${spec.title} section. Arrow up and down reorder.">${GRIP_SVG}</button>
-      <span class="blk-name">${spec.title}</span>
-      <span class="blk-hint">drag to move</span>
-    </div>
-    <div class="extra-grid">
-      <div class="extra-copy">
-        <h3 class="site-h3">${spec.heading}</h3>
-        <p>${spec.body}</p>
-      </div>
-      <span class="site-btn">${spec.cta}</span>
-    </div>`;
-  wireBlock(section);
-  return section;
-}
-
-function applyOrder(order, { animate = false } = {}) {
-  // Make sure extra blocks exist.
-  for (const id of order) {
-    if (!(id in EXTRAS)) continue;
-    if (!els.site.querySelector(`:scope > .blk[data-id="${id}"]`)) els.site.appendChild(createExtraBlock(id));
-  }
-  // Drop blocks that are no longer in the order.
-  for (const blk of [...els.site.querySelectorAll(':scope > .blk')]) {
-    if (!order.includes(blk.dataset.id)) blk.remove();
-  }
-  const seam = els.site.querySelector(':scope > .seam');
-  if (seam) seam.remove();
-  const arrange = () => {
-    for (const id of order) {
-      const blk = els.site.querySelector(`:scope > .blk[data-id="${id}"]`);
-      if (blk) els.site.appendChild(blk);
-    }
-  };
-  if (animate) flip(els.site, '.blk', arrange);
-  else arrange();
-}
-
-function render({ force = false, animate = false } = {}) {
-  applyOrder(state.order, { animate });
-  if (force || document.activeElement !== els.titleEl) els.titleEl.textContent = state.title;
-  if (force || document.activeElement !== els.leadEl) els.leadEl.textContent = state.lead;
-  applyTitle();
-  applyInkState();
-  applyPaletteState();
-  applyPhotoWidth();
-  applyPhoto();
-  markSeeds();
-  updateHistoryButtons();
-}
-
-/* ---------- history ---------- */
-
-function undo() {
-  if (busy) return;
-  cancelActiveDrag();
-  if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
-  finishTyping();
-  if (!past.length) { status('Nothing to undo.'); return; }
-  future.push(clone(state));
-  state = past.pop();
-  render({ force: true });
-  pulse(els.undo);
-  Sound.play('paper');
-  status('Undone. The page is exactly as it was.');
-}
-
-function redo() {
-  if (busy) return;
-  cancelActiveDrag();
-  if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
-  finishTyping();
-  if (!future.length) { status('Nothing to redo.'); return; }
-  past.push(clone(state));
-  state = future.pop();
-  render({ force: true });
-  pulse(els.redo);
-  Sound.play('paper');
-  status('Redone. Forward again.');
-}
-
-/* ---------- text editing ---------- */
-
-function startTyping(field, before) {
-  if (typing && typing.field === field) {
-    clearTimeout(typing.timer);
-  } else {
-    finishTyping();
-    typing = { field, before, timer: 0 };
-  }
-  typing.timer = setTimeout(finishTyping, 1200);
-}
-
-function wireTextEditing() {
-  const fields = [
-    { el: els.titleEl, key: 'title', fit: true, single: true },
-    { el: els.leadEl, key: 'lead', fit: false, single: false },
-  ];
-  for (const f of fields) {
-    f.el.addEventListener('input', () => {
-      if (busy) return;
-      const before = typing && typing.field === f.key ? typing.before : clone(state);
-      state[f.key] = f.el.textContent.replace(/\s+/g, ' ').trim() || (f.key === 'title' ? 'Untitled' : '');
-      startTyping(f.key, before);
-      if (f.fit) {
-        const scale = applyTitle();
-        const pct = Math.round(scale * 100);
-        status(pct < 99 ? `Title auto-fit to ${pct}%. It wraps and never clips.` : 'Title edits saved. One undo restores the words.');
-      } else {
-        status('Words saved. One undo restores the paragraph.');
-      }
-    });
-    f.el.addEventListener('keydown', (e) => {
-      if (f.single && e.key === 'Enter') { e.preventDefault(); f.el.blur(); }
-      if (e.key === 'Escape') { e.preventDefault(); f.el.blur(); }
-    });
-    f.el.addEventListener('blur', () => finishTyping());
-  }
-}
-
-/* ---------- drag ghosts ---------- */
-
-function makeGhost(kind, label = '') {
-  const el = document.createElement('div');
-  el.className = `drag-ghost ${kind}`;
-  if (kind === 'photo') {
-    const img = document.createElement('img');
-    img.src = 'assets/photos/table.webp';
-    img.alt = '';
-    el.appendChild(img);
-    const span = document.createElement('span');
-    span.textContent = 'Coffee table photo';
-    el.appendChild(span);
-  } else {
-    el.innerHTML = GRIP_SVG;
-    const span = document.createElement('span');
-    span.textContent = label;
-    el.appendChild(span);
-  }
-  document.body.appendChild(el);
-  return el;
-}
-
-function placeGhost(el, x, y, rot = -2) {
-  el.style.transform = `translate3d(${x + 12}px, ${y - 20}px, 0) rotate(${rot}deg)`;
-}
-
-/* ---------- section reorder ---------- */
-
-function wireBlock(blk) {
-  const grip = blk.querySelector('.grip[data-grip], .grip');
-  if (!grip) return;
-  grip.addEventListener('pointerdown', (ev) => gripDown(ev, blk, grip));
-  grip.addEventListener('keydown', (ev) => gripKey(ev, blk, grip));
-}
-
-function gripKey(ev, blk, grip) {
-  if (ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') return;
-  if (busy || activeDrag) return;
-  ev.preventDefault();
-  const dir = ev.key === 'ArrowUp' ? -1 : 1;
-  const ids = state.order.slice();
-  const i = ids.indexOf(blk.dataset.id);
-  const j = i + dir;
-  if (i < 0 || j < 0 || j >= ids.length) { status(dir < 0 ? 'Already at the top.' : 'Already at the bottom.'); return; }
-  const before = clone(state);
-  [ids[i], ids[j]] = [ids[j], ids[i]];
-  state.order = ids;
-  finishTyping();
-  applyOrder(ids, { animate: true });
-  pushHistory(before);
-  Sound.play('detent');
-  const r = grip.getBoundingClientRect ? grip.getBoundingClientRect() : null;
-  if (r) glint(r.left + r.width / 2, r.top + r.height / 2);
-  status(`${blk.dataset.title || 'Section'} moved ${dir < 0 ? 'up' : 'down'}. One undo restores the page.`);
-  grip.focus();
-}
-
-function gripDown(ev, blk, grip) {
-  if (busy || activeDrag) return;
-  if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-  ev.preventDefault();
-  const id = blk.dataset.id;
-  const title = blk.dataset.title || 'Section';
-  const before = clone(state);
-  const originalOrder = state.order.slice();
-  const start = { x: ev.clientX, y: ev.clientY };
-  const pid = ev.pointerId;
-  let active = false;
-  let previewOrder = state.order.slice();
-  const ghost = makeGhost('section', title);
-  const seam = document.createElement('div');
-  seam.className = 'seam';
-  const abort = new AbortController();
-  const { signal } = abort;
-
-  const cleanup = () => {
-    abort.abort();
-    ghost.remove();
-    seam.remove();
-    blk.classList.remove('is-dragging');
-    document.body.classList.remove('is-dragging');
-    activeDrag = null;
-  };
-
-  const cancel = () => {
-    if (!active) { cleanup(); return; }
-    active = false;
-    finishTypingGuard();
-    ghost.remove();
-    blk.classList.remove('is-dragging');
-    document.body.classList.remove('is-dragging');
-    seam.remove();
-    abort.abort();
-    if (previewOrder.join() !== originalOrder.join()) {
-      flip(els.site, '.blk', () => {
-        for (const oid of originalOrder) {
-          const b = els.site.querySelector(`:scope > .blk[data-id="${oid}"]`);
-          if (b) els.site.appendChild(b);
-        }
-      });
-    }
-    activeDrag = null;
-    status('Move cancelled. Nothing changed.');
-  };
-
-  const move = (e) => {
-    if (e.pointerId !== pid) return;
-    if (!active) {
-      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 4) return;
-      active = true;
-      activeDrag = { cancel };
-      blk.classList.add('is-dragging');
-      document.body.classList.add('is-dragging');
-      els.site.insertBefore(seam, blk);
-      Sound.play('pickup');
-    }
-    e.preventDefault();
-    placeGhost(ghost, e.clientX, e.clientY);
-    const others = [...els.site.querySelectorAll(':scope > .blk')].filter((b) => b !== blk && b !== seam);
-    let ref = null;
-    for (const b of others) {
-      const r = b.getBoundingClientRect();
-      if (e.clientY < r.top + r.height / 2) { ref = b; break; }
-    }
-    const ids = others.map((b) => b.dataset.id);
-    const idx = ref ? ids.indexOf(ref.dataset.id) : ids.length;
-    ids.splice(idx, 0, id);
-    if (ids.join() !== previewOrder.join()) {
-      previewOrder = ids;
-      flip(els.site, '.blk', () => {
-        if (ref) els.site.insertBefore(seam, ref); else els.site.appendChild(seam);
-        els.site.insertBefore(blk, seam);
-      });
-    }
-  };
-
-  const up = (e) => {
-    if (e.pointerId !== pid) return;
-    if (!active) { cleanup(); return; }
-    active = false;
-    ghost.remove();
-    blk.classList.remove('is-dragging');
-    document.body.classList.remove('is-dragging');
-    seam.remove();
-    abort.abort();
-    activeDrag = null;
-    if (previewOrder.join() !== originalOrder.join()) {
-      state.order = previewOrder.slice();
-      pushHistory(before);
-      Sound.play('drop');
-      petals(e.clientX, e.clientY, { count: 8 });
-      status(`${title} moved. One undo restores the page.`);
-    } else {
-      status('Nothing moved.');
-    }
-  };
-
-  window.addEventListener('pointermove', move, { passive: false, signal });
-  window.addEventListener('pointerup', up, { signal });
-  window.addEventListener('pointercancel', cancel, { signal });
-  window.addEventListener('blur', cancel, { signal });
-}
-
-function finishTypingGuard() {
-  if (document.activeElement && document.activeElement.isContentEditable) document.activeElement.blur();
-}
-
-/* ---------- photo resize ---------- */
-
-function wirePhotoResize() {
-  const grip = els.photoGrip;
-  grip.setAttribute('role', 'slider');
-  grip.setAttribute('aria-valuemin', String(PHOTO_MIN));
-  grip.setAttribute('aria-valuemax', String(PHOTO_MAX));
-
-  grip.addEventListener('pointerdown', (ev) => {
-    if (busy || activeDrag) return;
-    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-    if (els.frame.dataset.device === 'phone') return;
-    ev.preventDefault();
-    const before = clone(state);
-    const startX = ev.clientX;
-    const startW = state.photoWidth;
-    const gridW = Math.max(120, els.heroGrid.getBoundingClientRect().width);
-    const pid = ev.pointerId;
-    let active = false;
-    let snappedBefore = Math.abs(startW - PHOTO_DETENT) < 0.6;
-    const abort = new AbortController();
-    const { signal } = abort;
-
-    const cleanup = () => {
-      abort.abort();
-      els.heroPhoto.classList.remove('resizing');
-      activeDrag = null;
-    };
-
-    const cancel = () => {
-      if (active) {
-        state.photoWidth = startW;
-        applyPhotoWidth();
-      }
-      cleanup();
-      status('Resize cancelled. Nothing changed.');
-    };
-
-    const move = (e) => {
-      if (e.pointerId !== pid) return;
-      if (!active) {
-        if (Math.abs(e.clientX - startX) < 2) return;
-        active = true;
-        activeDrag = { cancel: cancel };
-        els.heroPhoto.classList.add('resizing');
-        Sound.play('pickup');
-      }
-      e.preventDefault();
-      let w = clamp(startW + ((e.clientX - startX) / gridW) * 100, PHOTO_MIN, PHOTO_MAX);
-      const snap = Math.abs(w - PHOTO_DETENT) < 1.3;
-      if (snap) w = PHOTO_DETENT;
-      state.photoWidth = widthClamp(w);
-      applyPhotoWidth();
-      if (snap && !snappedBefore) {
-        snappedBefore = true;
-        Sound.play('detent');
-        const r = els.heroPhoto.getBoundingClientRect();
-        glint(r.right - 26, r.bottom - 22);
-      }
-      if (!snap) snappedBefore = false;
-    };
-
-    const up = (e) => {
-      if (e.pointerId !== pid) return;
-      if (!active) { cleanup(); return; }
-      const w = state.photoWidth;
-      const snapped = Math.abs(w - PHOTO_DETENT) < 0.6;
-      cleanup();
-      applyPhotoWidth({ showBubble: true });
-      if (Math.abs(w - startW) >= 0.5) {
-        pushHistory(before);
-        Sound.play(snapped ? 'detent' : 'drop');
-        status(`Photo at ${w}%${snapped ? ' · balanced detent' : ''}. Reflow holds at every width.`);
-      } else {
-        status('Nothing changed.');
-      }
-    };
-
-    window.addEventListener('pointermove', move, { passive: false, signal });
-    window.addEventListener('pointerup', up, { signal });
-    window.addEventListener('pointercancel', cancel, { signal });
-    window.addEventListener('blur', cancel, { signal });
-  });
-
-  grip.addEventListener('keydown', (ev) => {
-    if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
-    if (busy || activeDrag) return;
-    ev.preventDefault();
-    const step = ev.shiftKey ? 6 : 2;
-    const dir = ev.key === 'ArrowRight' ? 1 : -1;
-    const before = clone(state);
-    let w = state.photoWidth + dir * step;
-    // Walk across the detent: if the step crosses it, land on it.
-    if ((state.photoWidth < PHOTO_DETENT && w >= PHOTO_DETENT) || (state.photoWidth > PHOTO_DETENT && w <= PHOTO_DETENT)) w = PHOTO_DETENT;
-    w = widthClamp(w);
-    if (w === state.photoWidth) { status(dir > 0 ? 'Widest the photo goes. The column stays readable.' : 'Narrowest the photo goes. The column stays readable.'); Sound.play('knock'); return; }
-    state.photoWidth = w;
-    applyPhotoWidth({ showBubble: true });
-    pushHistory(before);
-    const r = grip.getBoundingClientRect();
-    const snapped = Math.abs(w - PHOTO_DETENT) < 0.6;
-    Sound.play(snapped ? 'detent' : 'paper');
-    if (snapped) glint(r.left + r.width / 2, r.top + r.height / 2);
-    status(`Photo at ${w}%${snapped ? ' · balanced detent' : ''}. Reflow holds at every width.`);
-  });
-}
-
-/* ---------- photo drop onto the paragraph ---------- */
-
-function placePhotoAt({ x = 0, y = 0, commit = true, sound = true, message = true } = {}) {
-  state.photoPlaced = true;
-  state.photoWidth = widthClamp(state.photoWidth);
-  applyPhoto({ animate: false });
-  applyPhotoWidth();
-  growIn(els.visitPhoto, 'photo');
-  if (sound) Sound.play('drop');
-  petals(x || window.innerWidth / 2, y || 200, { count: 10 });
-  const pr = els.visitPhoto.getBoundingClientRect();
-  setTimeout(() => glint(pr.right - 24, pr.bottom - 22), 140);
-  if (commit) {
-    const before = clone(state);
-    // The snapshot has to carry the pre-drop value, so undo below rewrites it.
-    before.photoPlaced = false;
-    pushHistory(before);
-    if (message) status('Photo placed beside the words. Every word stays. One undo puts it back.');
-  }
-}
-
-function wirePhotoDrop() {
-  const chip = els.photoChip;
-  const visit = els.visit;
-
-  const hit = (x, y) => {
-    const r = visit.getBoundingClientRect();
-    return x >= r.left - 14 && x <= r.right + 14 && y >= r.top - 14 && y <= r.bottom + 14;
-  };
-
-  chip.addEventListener('pointerdown', (ev) => {
-    if (busy || activeDrag) return;
-    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
-    ev.preventDefault();
-    const start = { x: ev.clientX, y: ev.clientY };
-    const pid = ev.pointerId;
-    let active = false;
-    let over = false;
-    const ghost = makeGhost('photo');
-    const abort = new AbortController();
-    const { signal } = abort;
-
-    const cleanup = () => {
-      abort.abort();
-      ghost.remove();
-      visit.classList.remove('dropping');
-      document.body.classList.remove('is-dragging');
-      activeDrag = null;
-    };
-
-    const cancel = () => {
-      if (active) { active = false; cleanup(); status('Photo left in the tray. Nothing changed.'); }
-      else cleanup();
-    };
-
-    const move = (e) => {
-      if (e.pointerId !== pid) return;
-      if (!active) {
-        if (Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) return;
-        active = true;
-        activeDrag = { cancel };
-        document.body.classList.add('is-dragging');
-        Sound.play('pickup');
-      }
-      e.preventDefault();
-      placeGhost(ghost, e.clientX, e.clientY, -1.5);
-      const can = hit(e.clientX, e.clientY) && !state.photoPlaced;
-      if (can !== over) {
-        over = can;
-        visit.classList.toggle('dropping', over);
-      }
-    };
-
-    const up = (e) => {
-      if (e.pointerId !== pid) return;
-      if (!active) { cleanup(); return; }
-      active = false;
-      const drop = over;
-      cleanup();
-      if (drop) {
-        suppressChipClick = true;
-        setTimeout(() => { suppressChipClick = false; }, 80);
-        placePhotoAt({ x: e.clientX, y: e.clientY });
-      } else if (hit(e.clientX, e.clientY) && state.photoPlaced) {
-        status('That photo is already beside the words. Undo or remove it first.');
-      } else {
-        status('Photo left in the tray. Drag it onto Visit to place it.');
-      }
-    };
-
-    window.addEventListener('pointermove', move, { passive: false, signal });
-    window.addEventListener('pointerup', up, { signal });
-    window.addEventListener('pointercancel', cancel, { signal });
-    window.addEventListener('blur', cancel, { signal });
-  });
-
-  const placeFromChip = (originEl) => {
-    if (busy) return;
-    if (state.photoPlaced) {
-      status('That photo is already beside the words. Undo or remove it first.');
-      Sound.play('knock');
+  // Exact binary-search font fit for the hero headline
+  function fitHeadline() {
+    const h = site.querySelector('[data-field="title"]');
+    if (!h) return;
+    const len = (h.textContent || '').trim().length;
+    const isPhone = device === 'phone' || site.clientWidth < 520;
+    const maxPx = isPhone ? 32 : (state.layout === 'monograph' ? 46 : 42);
+    const minPx = isPhone ? 21 : 24;
+    if (len <= 48) {
+      h.style.fontSize = '';
       return;
     }
-    const before = clone(state);
-    const r = originEl.getBoundingClientRect();
-    const fx = r.left + r.width / 2;
-    const fy = r.top + r.height / 2;
-    placePhotoAt({ x: fx, y: fy, commit: false });
-    before.photoPlaced = false;
-    pushHistory(before);
-    status('Photo placed beside the words. Every word stays. One undo puts it back.');
-  };
-
-  chip.addEventListener('click', () => {
-    if (suppressChipClick) return;
-    placeFromChip(chip);
-  });
-
-  chip.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Enter' || ev.key === ' ') {
-      ev.preventDefault();
-      placeFromChip(chip);
-    }
-  });
-
-  els.photoRemove.addEventListener('click', () => {
-    if (busy || !state.photoPlaced) return;
-    const before = clone(state);
-    const r = els.photoRemove.getBoundingClientRect();
-    state.photoPlaced = false;
-    applyPhoto();
-    pushHistory(before);
-    leaf(r.left + r.width / 2, r.top + r.height / 2);
-    Sound.play('paper');
-    status('Photo moved back to the tray. Undo brings it back.');
-    chip.focus();
-  });
-}
-
-/* ---------- palette, seeds, sections ---------- */
-
-function setSitePalette(accent, { name = null } = {}) {
-  if (busy) return null;
-  const norm = normalizeHex(accent);
-  if (!norm) return null;
-  const before = clone(state);
-  state.palette = { name, accent: norm };
-  const seedKey = name ? Object.keys(SEEDS).find((k) => SEEDS[k].swatch === name) : null;
-  if (seedKey) state.seed = seedKey;
-  markSeeds();
-  const res = applyPaletteState();
-  if (!pushHistory(before)) return res;
-  Sound.play('detent');
-  const sw = els.swatches.querySelector('.swatch.on');
-  if (sw) {
-    const r = sw.getBoundingClientRect();
-    glint(r.left + r.width / 2, r.top + r.height / 2);
-  }
-  status(`${res.softened ? 'Color softened into the botanical palette' : 'Palette applied'} · contrast ${res.contrast.toFixed(1)}:1 · one accent on screen`);
-  return res;
-}
-
-function applySeed(name) {
-  if (busy) return;
-  const seed = SEEDS[name];
-  if (!seed) return;
-  finishTyping();
-  const before = clone(state);
-  state.seed = name;
-  state.palette = { name: seed.swatch, accent: seed.accent };
-  state.title = seed.title;
-  state.lead = seed.lead;
-  state.ink = INK;
-  render({ force: true });
-  growIn(els.titleEl, 'card');
-  const changed = pushHistory(before);
-  if (changed) {
-    Sound.play('paper');
-    const r = els.site.getBoundingClientRect();
-    petals(r.left + r.width / 2, r.top + 84, { count: 8 });
-    els.site.classList.remove('bloom-pulse');
-    void els.site.offsetWidth;
-    els.site.classList.add('bloom-pulse');
-  }
-  status(`Seed loaded: ${seed.label}. Every feature stays editable.`);
-}
-
-function addSection() {
-  if (busy) return;
-  const kind = Object.keys(EXTRAS).find((k) => !state.order.includes(k));
-  if (!kind) {
-    Sound.play('knock');
-    status('Give and Announcements are both on the page. Drag them anywhere or undo to remove one.');
-    return;
-  }
-  const before = clone(state);
-  state.order = [...state.order, kind];
-  applyOrder(state.order, { animate: true });
-  const blk = els.site.querySelector(`:scope > .blk[data-id="${kind}"]`);
-  growIn(blk, 'section');
-  pushHistory(before);
-  const r = els.addBtn.getBoundingClientRect();
-  petals(r.left + r.width / 2, r.top + r.height / 2, { count: 8 });
-  setTimeout(() => glint(r.left + r.width / 2, r.top + r.height / 2), 120);
-  Sound.play('drop');
-  status(`Section added: ${EXTRAS[kind].title}. One undo removes it.`);
-}
-
-function resetSite() {
-  if (busy) return;
-  cancelActiveDrag();
-  finishTyping();
-  const before = clone(state);
-  state = freshState();
-  render({ force: true });
-  pushHistory(before);
-  Sound.play('paper');
-  status('Reset to Quiet. Undo brings your work back.');
-}
-
-/* ---------- try to break it ---------- */
-
-async function tryToBreakIt() {
-  if (busy) return;
-  busy = true;
-  finishTyping();
-  cancelActiveDrag();
-  els.stage.dataset.break = '1';
-  els.breakBtn.disabled = true;
-  els.resetBtn.disabled = true;
-  els.addBtn.disabled = true;
-  updateHistoryButtons();
-
-  const before = clone(state);
-  const step = async (n, message, fn, pause = 900) => {
-    els.stage.dataset.break = String(n);
-    fn();
-    status(`${n} of 5 · ${message}`, { repair: true });
-    await sleep(pause);
-  };
-
-  try {
-    await step(1, `A ${LONG_TITLE.length}-character title wraps and auto-fits. Nothing clips.`, () => {
-      state.title = LONG_TITLE;
-      els.titleEl.textContent = state.title;
-      applyTitle();
-      Sound.play('paper');
-    });
-
-    await step(2, 'White text on cream is repaired to umber. The solver picks the ink.', () => {
-      state.ink = '#ffffff';
-      const ink = applyInkState();
-      const ratio = contrast(ink, PAPER);
-      els.stage.dataset.contrast = ratio.toFixed(1);
-      Sound.play('knock');
-    });
-
-    await step(3, 'Neon #39ff14 is softened into a botanical accent.', () => {
-      state.palette = { name: null, accent: '#39ff14' };
-      const res = applyPaletteState();
-      els.stage.dataset.contrast = res.contrast.toFixed(1);
-      Sound.play('detent');
-      const sw = els.swatches.querySelector('.swatch.on') || els.swatches;
-      const r = sw.getBoundingClientRect();
-      glint(r.left + r.width / 2, r.top + r.height / 2);
-    });
-
-    await step(4, 'A photo lands beside the paragraph. Every word stays.', () => {
-      const r = els.visit.getBoundingClientRect();
-      if (!state.photoPlaced) {
-        placePhotoAt({ x: r.left + r.width * 0.72, y: r.top + r.height * 0.5, commit: false, sound: false });
+    let lo = minPx, hi = maxPx, best = minPx;
+    const maxLines = isPhone ? 5 : 4;
+    for (let i = 0; i < 10; i++) {
+      const mid = (lo + hi) / 2;
+      h.style.fontSize = `${mid.toFixed(1)}px`;
+      const lh = parseFloat(getComputedStyle(h).lineHeight) || mid * 1.12;
+      const lines = Math.round(h.scrollHeight / lh);
+      if (lines <= maxLines && h.scrollWidth <= h.clientWidth + 2) {
+        best = mid;
+        lo = mid;
       } else {
-        growIn(els.visitPhoto, 'photo');
+        hi = mid;
       }
-      Sound.play('drop');
-    });
-
-    await step(5, 'The photo stops at its minimum width. The layout holds.', () => {
-      state.photoWidth = 18;
-      applyPhotoWidth({ showBubble: true });
-      Sound.play('detent');
-    }, 950);
-
-    pushHistory(before);
-    status('Every attempt repaired. One undo puts it all back.', { repair: true });
-    Sound.play('publish');
-    const fr = els.frame.getBoundingClientRect();
-    petals(fr.left + fr.width / 2, fr.top + 90, { count: 12, burst: 74 });
-  } finally {
-    delete els.stage.dataset.break;
-    busy = false;
-    els.breakBtn.disabled = false;
-    els.resetBtn.disabled = false;
-    els.addBtn.disabled = false;
-    updateHistoryButtons();
+    }
+    h.style.fontSize = `${best.toFixed(1)}px`;
   }
-}
 
-/* ---------- wiring ---------- */
+  function renderExtraBlock(id, data) {
+    const sec = document.createElement('section');
+    sec.className = 'ws-sec ws-extra';
+    sec.dataset.id = id;
+    sec.dataset.title = data.tag;
+    sec.tabIndex = 0;
+    sec.setAttribute('aria-label', `${data.tag} section. Drag to reorder or use Arrow Up and Down.`);
+    sec.innerHTML = `
+      <div class="ws-chrome">
+        <button class="ws-handle" type="button" data-drag-sec="${esc(id)}" aria-label="Move ${esc(data.tag)} section">Move</button>
+        <button class="ws-handle ws-del" type="button" data-del-sec="${esc(id)}" aria-label="Remove ${esc(data.tag)} section">Remove</button>
+      </div>
+      <div class="ws-inner ws-extra-grid">
+        <div data-morph="extra-copy-${esc(id)}">
+          <p class="ws-kicker">${esc(data.tag)}</p>
+          <h3 class="ws-h2 editable" contenteditable="true" spellcheck="false" data-extra="heading">${esc(data.heading)}</h3>
+          <p class="ws-body editable" contenteditable="true" spellcheck="false" data-extra="body">${esc(data.body)}</p>
+        </div>
+        <div class="ws-extra-act" data-morph="extra-act-${esc(id)}">
+          <span class="ws-btn editable" contenteditable="true" spellcheck="false" data-extra="cta">${esc(data.cta)}</span>
+        </div>
+      </div>`;
+    return sec;
+  }
 
-function wireControls() {
-  els.undo.addEventListener('click', undo);
-  els.redo.addEventListener('click', redo);
-  els.resetBtn.addEventListener('click', resetSite);
-  els.addBtn.addEventListener('click', addSection);
-  els.breakBtn.addEventListener('click', tryToBreakIt);
+  function applyPaletteAndInk() {
+    const pal = resolvePalette(state.palette.accent, PAPER);
+    applyPalette(site, pal);
+    const inkRes = resolveInk(state.ink, PAPER);
+    site.style.setProperty('--site-ink', inkRes.ink);
+    if (dock) {
+      const norm = normalizeHex(state.palette.accent);
+      for (const sw of dock.querySelectorAll('.swatch')) {
+        const on = normalizeHex(sw.dataset.accent) === norm;
+        sw.classList.toggle('on', on);
+        sw.setAttribute('aria-pressed', String(on));
+      }
+      const inp = dock.querySelector('#site-brand-input');
+      if (inp && document.activeElement !== inp) inp.value = norm || PALETTES.moss;
+    }
+    return { pal, inkRes };
+  }
 
-  els.swatches.addEventListener('click', (ev) => {
-    const b = ev.target.closest('.swatch');
-    if (!b) return;
-    setSitePalette(b.dataset.accent, { name: b.dataset.name });
-  });
+  function applyPhotos({ animate = null } = {}) {
+    const hero = PHOTOS[state.heroPhoto] || PHOTOS.studio;
+    const hImg = heroImg();
+    if (hImg && hImg.getAttribute('src') !== hero.src) {
+      hImg.setAttribute('src', hero.src);
+      if (animate === 'hero') growIn(heroPhotoEl(), 'photo');
+    }
 
-  els.brandInput.addEventListener('input', () => {
-    if (busy) return;
-    if (!brandBefore) brandBefore = clone(state);
-    const res = resolvePalette(els.brandInput.value, PAPER);
-    applyPalette(els.site, res);
-    markSwatch(els.brandInput.value);
-  });
-  els.brandInput.addEventListener('change', () => {
-    if (busy) return;
-    const before = brandBefore || clone(state);
-    brandBefore = null;
-    finishTyping();
-    const norm = normalizeHex(els.brandInput.value) || BOTANICAL.moss;
-    state.palette = { name: null, accent: norm };
-    const res = applyPaletteState();
-    pushHistory(before);
-    Sound.play('detent');
-    status(`${res.softened ? 'Brand color softened into the botanical palette' : 'Brand color applied'} · contrast ${res.contrast.toFixed(1)}:1`);
-  });
+    const vSec = visitEl();
+    const vWrap = visitPhotoWrap();
+    const vImg = visitPhotoImg();
+    const visit = state.visitPhoto ? PHOTOS[state.visitPhoto] : null;
+    if (vSec && vWrap && vImg) {
+      vSec.classList.toggle('has-photo', Boolean(visit));
+      vSec.dataset.photoSide = state.visitPhotoSide;
+      vWrap.hidden = !visit;
+      if (visit) {
+        if (vImg.getAttribute('src') !== visit.src) vImg.setAttribute('src', visit.src);
+        if (animate === 'visit') growIn(vWrap, 'photo');
+      }
+    }
+  }
 
-  els.seeds.addEventListener('click', (ev) => {
-    const b = ev.target.closest('.seed');
-    if (!b) return;
-    applySeed(b.dataset.seed);
-  });
+  function applyPhotoWidth(showBubble = false) {
+    const g = heroGrid();
+    const grip = heroGrip();
+    const bubble = heroBubble();
+    if (g) g.style.setProperty('--photo-w', `${state.photoWidth}%`);
+    if (grip) grip.setAttribute('aria-valuenow', String(state.photoWidth));
+    if (bubble) {
+      bubble.textContent = state.photoWidth === PHOTO_DETENT ? `${PHOTO_DETENT}% Balanced` : `${state.photoWidth}%`;
+      if (showBubble) {
+        bubble.classList.add('show');
+        clearTimeout(applyPhotoWidth._t);
+        applyPhotoWidth._t = setTimeout(() => bubble.classList.remove('show'), 950);
+      }
+    }
+  }
 
-  els.deviceSeg.addEventListener('click', (ev) => {
-    const b = ev.target.closest('button[data-device]');
-    if (!b) return;
-    const device = b.dataset.device;
-    els.frame.dataset.device = device;
-    for (const btn of els.deviceSeg.querySelectorAll('button')) {
-      const on = btn.dataset.device === device;
+  function applyOrder() {
+    const foot = site.querySelector('.ws-foot');
+    // Remove stale extra nodes
+    for (const el of [...site.querySelectorAll('.ws-extra')]) {
+      if (!state.order.includes(el.dataset.id)) el.remove();
+    }
+    // Insert missing extra nodes and reorder cleanly
+    for (const id of state.order) {
+      let el = site.querySelector(`.ws-sec[data-id="${id}"]`);
+      if (!el && state.extras[id]) {
+        el = renderExtraBlock(id, state.extras[id]);
+      }
+      if (el) {
+        if (foot) site.insertBefore(el, foot);
+        else site.appendChild(el);
+      }
+    }
+  }
+
+  function applyText(force = false) {
+    for (const el of site.querySelectorAll('[data-field]')) {
+      const k = el.dataset.field;
+      if (k in state.text && (force || document.activeElement !== el)) {
+        el.textContent = state.text[k];
+      }
+    }
+    for (const sec of site.querySelectorAll('.ws-extra')) {
+      const ex = state.extras[sec.dataset.id];
+      if (!ex) continue;
+      for (const el of sec.querySelectorAll('[data-extra]')) {
+        const k = el.dataset.extra;
+        if (k in ex && (force || document.activeElement !== el)) {
+          el.textContent = ex[k];
+        }
+      }
+    }
+    fitHeadline();
+  }
+
+  function syncDock() {
+    if (!dock) return;
+    for (const btn of dock.querySelectorAll('[data-layout]')) {
+      const on = btn.dataset.layout === state.layout;
       btn.classList.toggle('on', on);
       btn.setAttribute('aria-pressed', String(on));
     }
+  }
+
+  function renderAll({ animate = false, forceText = true } = {}) {
+    const apply = () => {
+      site.dataset.layout = state.layout;
+      applyOrder();
+      applyPaletteAndInk();
+      applyPhotos();
+      applyPhotoWidth(false);
+      applyText(forceText);
+      syncDock();
+    };
+    if (animate) flipMorph(site, ':scope > .ws-sec', apply, { landmarkSelector: '[data-morph]', duration: 300 });
+    else apply();
+  }
+
+  function undo() {
+    flushTyping();
+    if (activeDrag) { activeDrag.cancel(); return true; }
+    if (!past.length) return false;
+    future.push(clone(state));
+    state = sanitize(past.pop());
+    save();
+    renderAll({ animate: true, forceText: true });
+    notifyHistory();
     Sound.play('paper');
-    if (device === 'phone') status('Phone preview. The same model stacks into one column in reading order.');
-    else status('Desktop preview.');
+    announce('Undone on website.');
+    return true;
+  }
+
+  function redo() {
+    flushTyping();
+    if (!future.length) return false;
+    past.push(clone(state));
+    state = sanitize(future.pop());
+    save();
+    renderAll({ animate: true, forceText: true });
+    notifyHistory();
+    Sound.play('paper');
+    announce('Redone on website.');
+    return true;
+  }
+
+  function reset() {
+    flushTyping();
+    const prev = clone(state);
+    state = defaultState();
+    pushHistory(prev);
+    renderAll({ animate: true, forceText: true });
+    Sound.play('paper');
+    toast('Website restored to default.');
+  }
+
+  function setDevice(next, { quiet = false } = {}) {
+    if (next !== 'desktop' && next !== 'phone') return;
+    device = next;
+    frame.dataset.device = device;
+    if (deviceSeg) {
+      deviceSeg.dataset.dev = device;
+      for (const b of deviceSeg.querySelectorAll('[data-device]')) {
+        const on = b.dataset.device === device;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', String(on));
+      }
+    }
+    setTimeout(fitHeadline, 310);
+    if (!quiet) {
+      Sound.play('paper');
+      announce(`Switched to ${device} width.`);
+    }
+  }
+
+  if (deviceSeg) {
+    deviceSeg.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('[data-device]');
+      if (btn) setDevice(btn.dataset.device);
+    });
+  }
+
+  // Inline text editing with 1.2s history coalescing
+  site.addEventListener('input', (ev) => {
+    const el = ev.target.closest('.editable');
+    if (!el) return;
+    if (!typingBefore) typingBefore = clone(state);
+    const val = (el.textContent || '').replace(/\s+/g, ' ').slice(0, 320);
+    if (el.dataset.field && el.dataset.field in state.text) {
+      state.text[el.dataset.field] = val;
+      if (el.dataset.field === 'title') fitHeadline();
+    } else if (el.dataset.extra) {
+      const sec = el.closest('.ws-extra');
+      if (sec && state.extras[sec.dataset.id]) state.extras[sec.dataset.id][el.dataset.extra] = val;
+    }
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(flushTyping, 1200);
+    save();
   });
 
-  window.addEventListener('keydown', (ev) => {
-    const mod = ev.metaKey || ev.ctrlKey;
-    if (!mod) return;
-    const key = ev.key.toLowerCase();
-    if (key === 'z') {
-      if (activeDrag) {
-        ev.preventDefault();
-        cancelActiveDrag();
-        return;
-      }
-      if (ev.target && ev.target.isContentEditable) return; // native text undo inside a field
+  site.addEventListener('blur', (ev) => {
+    if (ev.target.closest('.editable')) flushTyping();
+  }, true);
+
+  site.addEventListener('keydown', (ev) => {
+    const el = ev.target.closest('.editable');
+    if (el) {
+      if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); el.blur(); }
+      return;
+    }
+    // Keyboard section reordering on focused section
+    const sec = ev.target.closest('.ws-sec');
+    if (!sec) return;
+    if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
       ev.preventDefault();
-      if (ev.shiftKey) redo(); else undo();
-    } else if (key === 'y') {
-      if (activeDrag) { ev.preventDefault(); cancelActiveDrag(); return; }
-      if (ev.target && ev.target.isContentEditable) return;
-      ev.preventDefault();
-      redo();
+      const idx = state.order.indexOf(sec.dataset.id);
+      const nextIdx = clamp(idx + (ev.key === 'ArrowUp' ? -1 : 1), 0, state.order.length - 1);
+      if (nextIdx === idx) return;
+      const prev = clone(state);
+      const nextOrder = [...state.order];
+      const [moved] = nextOrder.splice(idx, 1);
+      nextOrder.splice(nextIdx, 0, moved);
+      state.order = nextOrder;
+      pushHistory(prev);
+      flipMorph(site, ':scope > .ws-sec', applyOrder, { landmarkSelector: null, duration: 280 });
+      sec.focus({ preventScroll: true });
+      Sound.play('plop');
+      announce(`Moved ${sec.dataset.title} ${ev.key === 'ArrowUp' ? 'up' : 'down'}.`);
     }
   });
-}
 
-export function initSiteEditor() {
-  els = {
-    stage: document.getElementById('play-stage'),
-    frame: document.getElementById('editor-frame'),
-    site: document.getElementById('site'),
-    heroGrid: document.getElementById('hero-grid'),
-    titleEl: document.querySelector('[data-field="title"]'),
-    leadEl: document.querySelector('[data-field="lead"]'),
-    heroPhoto: document.getElementById('hero-photo'),
-    photoGrip: document.getElementById('photo-grip'),
-    bubble: document.getElementById('photo-bubble'),
-    visit: document.querySelector('.blk-visit'),
-    visitPhoto: document.getElementById('visit-photo'),
-    photoRemove: document.getElementById('photo-remove'),
-    photoChip: document.getElementById('photo-chip'),
-    photoChipNote: document.getElementById('photo-chip-note'),
-    trayNote: document.getElementById('tray-note'),
-    swatches: document.getElementById('site-swatches'),
-    brandInput: document.getElementById('site-brand'),
-    seeds: document.getElementById('site-seeds'),
-    addBtn: document.getElementById('add-section'),
-    breakBtn: document.getElementById('break-it'),
-    resetBtn: document.getElementById('reset'),
-    undo: document.getElementById('undo'),
-    redo: document.getElementById('redo'),
-    deviceSeg: document.getElementById('device-seg'),
-  };
-  if (!els.site) return null;
+  // Delete optional section button
+  site.addEventListener('click', (ev) => {
+    const delBtn = ev.target.closest('[data-del-sec]');
+    if (!delBtn) return;
+    const id = delBtn.dataset.delSec;
+    if (BASE_ORDER.includes(id)) return;
+    const prev = clone(state);
+    state.order = state.order.filter((x) => x !== id);
+    delete state.extras[id];
+    pushHistory(prev);
+    flipMorph(site, ':scope > .ws-sec', applyOrder, { landmarkSelector: null, duration: 260 });
+    Sound.play('paper');
+    toast('Section removed.', { actionLabel: 'Undo', onAction: undo });
+  });
 
-  state = load();
-  past = [];
-  future = [];
+  // Direct section reorder drag (handle OR non-editable section margin)
+  function startSectionDrag(ev, sec) {
+    const id = sec.dataset.id;
+    const startOrder = [...state.order];
+    const startSnap = clone(state);
+    let badge = null;
+    let currentOrder = [...startOrder];
 
-  for (const blk of els.site.querySelectorAll(':scope > .blk')) wireBlock(blk);
-  wireTextEditing();
-  wirePhotoResize();
-  wirePhotoDrop();
-  wireControls();
+    const cancel = watchDrag(ev, {
+      onStart: () => {
+        activeDrag = { kind: 'section', cancel };
+        sec.classList.add('is-ghost');
+        site.dataset.dragging = '1';
+        badge = document.createElement('div');
+        badge.className = 'drag-chip';
+        badge.textContent = sec.dataset.title || 'Section';
+        badge.style.transform = `translate3d(${ev.clientX + 14}px, ${ev.clientY - 18}px, 0)`;
+        document.body.appendChild(badge);
+        Sound.play('lift');
+      },
+      onMove: (mv) => {
+        if (badge) badge.style.transform = `translate3d(${mv.clientX + 14}px, ${mv.clientY - 18}px, 0)`;
+        // Compute drop slot from midpoints of non-moving sibling sections
+        const others = [...site.querySelectorAll(':scope > .ws-sec')].filter((el) => el.dataset.id !== id);
+        let slot = others.length;
+        for (let i = 0; i < others.length; i++) {
+          const r = others[i].getBoundingClientRect();
+          if (mv.clientY < r.top + r.height * 0.5) { slot = i; break; }
+        }
+        const nextOrder = others.map((el) => el.dataset.id);
+        nextOrder.splice(slot, 0, id);
+        if (nextOrder.join(',') !== currentOrder.join(',')) {
+          currentOrder = nextOrder;
+          state.order = nextOrder;
+          flipMorph(site, ':scope > .ws-sec', applyOrder, { landmarkSelector: null, duration: 250 });
+          Sound.play('tick');
+        }
+      },
+      onFinish: (commit) => {
+        activeDrag = null;
+        sec.classList.remove('is-ghost');
+        delete site.dataset.dragging;
+        if (badge) badge.remove();
+        if (!commit) {
+          state.order = startOrder;
+          flipMorph(site, ':scope > .ws-sec', applyOrder, { landmarkSelector: null, duration: 240 });
+          return;
+        }
+        if (state.order.join(',') !== startOrder.join(',')) {
+          pushHistory(startSnap);
+          Sound.play('plop');
+          announce(`Moved ${sec.dataset.title} section.`);
+        }
+      },
+    });
+  }
 
-  render({ force: true });
-  updateHistoryButtons();
+  // Hero photo width resize drag
+  function startPhotoResize(ev) {
+    const grid = heroGrid();
+    if (!grid) return;
+    const startSnap = clone(state);
+    const startX = ev.clientX;
+    const startW = state.photoWidth;
+    let wasDetent = startW === PHOTO_DETENT;
+
+    const cancel = watchDrag(ev, {
+      onStart: () => {
+        activeDrag = { kind: 'photoWidth', cancel };
+        grid.dataset.resizing = '1';
+        Sound.play('lift');
+      },
+      onMove: (mv) => {
+        const gw = Math.max(260, grid.clientWidth);
+        const dx = startX - mv.clientX; // dragging left handle widens photo
+        let next = clamp(Math.round(startW + (dx / gw) * 100), PHOTO_MIN, PHOTO_MAX);
+        const atDetent = Math.abs(next - PHOTO_DETENT) <= 2;
+        if (atDetent) next = PHOTO_DETENT;
+        if (atDetent && !wasDetent) {
+          Sound.play('tick');
+          const r = heroGrip().getBoundingClientRect();
+          glint(r.left + r.width / 2, r.top + r.height / 2);
+        }
+        wasDetent = atDetent;
+        state.photoWidth = next;
+        applyPhotoWidth(true);
+        fitHeadline();
+      },
+      onFinish: (commit) => {
+        activeDrag = null;
+        delete grid.dataset.resizing;
+        if (!commit) {
+          state.photoWidth = startW;
+          applyPhotoWidth(false);
+          fitHeadline();
+          return;
+        }
+        pushHistory(startSnap);
+        Sound.play('plop');
+      },
+    });
+  }
+
+  site.addEventListener('pointerdown', (ev) => {
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    if (ev.target.closest('#site-photo-grip')) {
+      ev.preventDefault();
+      startPhotoResize(ev);
+      return;
+    }
+    if (ev.target.closest('.editable') || ev.target.closest('[data-del-sec]')) return;
+    const handle = ev.target.closest('[data-drag-sec]');
+    const sec = ev.target.closest('.ws-sec');
+    if (handle && sec) {
+      ev.preventDefault();
+      startSectionDrag(ev, sec);
+    }
+  });
+
+  // Photo tray drag-and-drop onto Hero or Visit (left/right side sensing!)
+  function toggleTray(force) {
+    trayOpen = force !== undefined ? Boolean(force) : !trayOpen;
+    if (photoTray) photoTray.hidden = !trayOpen;
+    if (photoToggle) photoToggle.setAttribute('aria-expanded', String(trayOpen));
+    if (trayOpen) {
+      growIn(photoTray, 'card');
+      Sound.play('pick');
+    }
+  }
+
+  if (photoToggle) {
+    photoToggle.addEventListener('click', () => toggleTray());
+  }
+
+  if (photoTray) {
+    let suppressClick = false;
+    photoTray.addEventListener('pointerdown', (ev) => {
+      const tile = ev.target.closest('[data-photo]');
+      if (!tile || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+      const photoKey = tile.dataset.photo;
+      const info = PHOTOS[photoKey];
+      if (!info) return;
+
+      let ghost = null;
+      let dropZone = null; // { target: 'hero'|'visit', side: 'left'|'right' }
+
+      const clearZones = () => {
+        for (const el of site.querySelectorAll('.drop-target')) {
+          el.classList.remove('drop-target', 'drop-left', 'drop-right');
+        }
+      };
+
+      const cancel = watchDrag(ev, {
+        onStart: () => {
+          activeDrag = { kind: 'photoDrop', cancel };
+          suppressClick = true;
+          ghost = document.createElement('div');
+          ghost.className = 'drag-photo-ghost';
+          ghost.innerHTML = `<img src="${info.src}" alt=""><span>${esc(info.label)}</span>`;
+          ghost.style.transform = `translate3d(${ev.clientX + 14}px, ${ev.clientY - 22}px, 0)`;
+          document.body.appendChild(ghost);
+          Sound.play('lift');
+        },
+        onMove: (mv) => {
+          if (ghost) ghost.style.transform = `translate3d(${mv.clientX + 14}px, ${mv.clientY - 22}px, 0)`;
+          clearZones();
+          dropZone = null;
+          const vEl = visitEl();
+          const hEl = heroPhotoEl();
+          if (vEl) {
+            const vr = vEl.getBoundingClientRect();
+            if (mv.clientX >= vr.left && mv.clientX <= vr.right && mv.clientY >= vr.top && mv.clientY <= vr.bottom) {
+              const side = mv.clientX < vr.left + vr.width / 2 ? 'left' : 'right';
+              vEl.classList.add('drop-target', side === 'left' ? 'drop-left' : 'drop-right');
+              dropZone = { target: 'visit', side };
+              return;
+            }
+          }
+          if (hEl) {
+            const hr = hEl.getBoundingClientRect();
+            if (mv.clientX >= hr.left && mv.clientX <= hr.right && mv.clientY >= hr.top && mv.clientY <= hr.bottom) {
+              hEl.classList.add('drop-target');
+              dropZone = { target: 'hero', side: 'right' };
+            }
+          }
+        },
+        onFinish: (commit) => {
+          activeDrag = null;
+          clearZones();
+          if (ghost) ghost.remove();
+          setTimeout(() => { suppressClick = false; }, 60);
+          if (!commit || !dropZone) return;
+          const prev = clone(state);
+          if (dropZone.target === 'visit') {
+            state.visitPhoto = photoKey;
+            state.visitPhotoSide = dropZone.side;
+            pushHistory(prev);
+            flipMorph(site, ':scope > .ws-sec', () => applyPhotos({ animate: 'visit' }), { landmarkSelector: '[data-morph]', duration: 280 });
+            const r = visitPhotoWrap().getBoundingClientRect();
+            motes(r.left + r.width / 2, r.top + r.height / 2, { count: 7, burst: 42 });
+            Sound.play('plop');
+            toast(`Placed ${info.label} on ${dropZone.side}. Words kept intact.`, { actionLabel: 'Undo', onAction: undo });
+          } else {
+            state.heroPhoto = photoKey;
+            pushHistory(prev);
+            applyPhotos({ animate: 'hero' });
+            const r = heroPhotoEl().getBoundingClientRect();
+            motes(r.left + r.width / 2, r.top + r.height / 2, { count: 7, burst: 42 });
+            Sound.play('plop');
+          }
+        },
+      });
+    });
+
+    // Keyboard / tap path for photo tray tiles
+    photoTray.addEventListener('click', (ev) => {
+      if (suppressClick) return;
+      const tile = ev.target.closest('[data-photo]');
+      if (!tile) return;
+      const key = tile.dataset.photo;
+      const prev = clone(state);
+      state.visitPhoto = key;
+      state.visitPhotoSide = state.visitPhotoSide === 'left' ? 'right' : 'left';
+      pushHistory(prev);
+      flipMorph(site, ':scope > .ws-sec', () => applyPhotos({ animate: 'visit' }), { landmarkSelector: '[data-morph]', duration: 280 });
+      Sound.play('plop');
+      toast(`Placed ${PHOTOS[key].label} beside Visit.`, { actionLabel: 'Undo', onAction: undo });
+    });
+  }
+
+  // Dock actions: Layout morph, Swatches, Custom brand hex, Add section, Try to break it, Publish
+  function addSection() {
+    const unused = EXTRA_KEYS.find((k) => !state.order.includes(k));
+    const baseKey = unused || EXTRA_KEYS[Object.keys(state.extras).length % EXTRA_KEYS.length];
+    const id = unused ? baseKey : `${baseKey}-${Date.now().toString(36).slice(-3)}`;
+    const prev = clone(state);
+    state.extras[id] = { ...EXTRA_SEEDS[baseKey] };
+    state.order = [...state.order, id];
+    pushHistory(prev);
+    flipMorph(site, ':scope > .ws-sec', applyOrder, { landmarkSelector: null, duration: 280 });
+    applyText(true);
+    Sound.play('plop');
+    announce(`Added ${EXTRA_SEEDS[baseKey].tag} section.`);
+  }
+
+  function tryToBreakIt() {
+    flushTyping();
+    toggleTray(false);
+    const prev = clone(state);
+    state.text.title = RUNAWAY_TITLE;
+    state.ink = '#ffffff'; // solver will repair back to dark legible ink
+    state.palette = { name: null, accent: '#ff00d4' }; // solver softens neon magenta + guarantees contrast
+    state.photoWidth = 22; // solver clamps to PHOTO_MIN
+    state.visitPhoto = 'table';
+    state.visitPhotoSide = 'left';
+    if (!state.order.includes('editions')) {
+      state.extras.editions = { ...EXTRA_SEEDS.editions };
+      state.order = [...state.order, 'editions'];
+    }
+    state = sanitize(state);
+    pushHistory(prev);
+    renderAll({ animate: true, forceText: true });
+    const { pal } = applyPaletteAndInk();
+    Sound.play('chime');
+    toast(`Repaired 5 abuses: contrast ${pal.contrast.toFixed(1)}:1, ink restored, headline fitted.`, {
+      actionLabel: 'Undo',
+      onAction: undo,
+      duration: 4200,
+    });
+  }
+
+  function triggerPublish() {
+    frame.removeAttribute('data-published');
+    void frame.offsetWidth;
+    frame.setAttribute('data-published', '1');
+    Sound.play('publish');
+    if (livePill) {
+      livePill.hidden = false;
+      growIn(livePill, 'card');
+      clearTimeout(publishTimer);
+      publishTimer = setTimeout(() => { livePill.hidden = true; }, 3800);
+    }
+    announce('Published alderandloom.studio.');
+  }
+
+  if (dock) {
+    dock.addEventListener('click', (ev) => {
+      const layBtn = ev.target.closest('[data-layout]');
+      if (layBtn) {
+        const nextLayout = layBtn.dataset.layout;
+        if (nextLayout === state.layout) return;
+        const prev = clone(state);
+        state.layout = nextLayout;
+        if (Object.values(LAYOUTS).some((l) => l.title === state.text.title)) {
+          state.text.title = LAYOUTS[nextLayout].title;
+        }
+        pushHistory(prev);
+        renderAll({ animate: true, forceText: true });
+        Sound.play('paper');
+        announce(`Morphed layout to ${LAYOUTS[nextLayout].label}.`);
+        return;
+      }
+      const sw = ev.target.closest('.swatch[data-accent]');
+      if (sw) {
+        const prev = clone(state);
+        state.palette = { name: sw.dataset.name || null, accent: sw.dataset.accent };
+        pushHistory(prev);
+        applyPaletteAndInk();
+        const r = sw.getBoundingClientRect();
+        glint(r.left + r.width / 2, r.top + r.height / 2);
+        Sound.play('pick');
+        return;
+      }
+      if (ev.target.closest('#site-add')) { addSection(); return; }
+      if (ev.target.closest('#site-break')) { tryToBreakIt(); return; }
+      if (ev.target.closest('#site-publish')) { triggerPublish(); return; }
+    });
+
+    const brandInput = dock.querySelector('#site-brand-input');
+    if (brandInput) {
+      let brandBefore = null;
+      brandInput.addEventListener('focus', () => { brandBefore = clone(state); });
+      brandInput.addEventListener('input', () => {
+        const norm = normalizeHex(brandInput.value);
+        if (!norm) return;
+        state.palette = { name: null, accent: norm };
+        applyPaletteAndInk();
+      });
+      brandInput.addEventListener('change', () => {
+        if (brandBefore) { pushHistory(brandBefore); brandBefore = null; }
+        Sound.play('tick');
+      });
+    }
+  }
+
+  renderAll({ animate: false, forceText: true });
+  setDevice('desktop', { quiet: true });
+  notifyHistory();
 
   return {
-    undo: () => undo(),
+    undo,
+    redo,
+    reset,
+    setDevice,
+    onShow() {
+      fitHeadline();
+      notifyHistory();
+    },
+    onHide() {
+      flushTyping();
+      toggleTray(false);
+    },
     getState: () => clone(state),
-    isBusy: () => busy,
+    getHistory: () => ({ canUndo: past.length > 0, canRedo: future.length > 0 }),
+    triggerBreak: tryToBreakIt,
+    triggerPublish,
   };
 }

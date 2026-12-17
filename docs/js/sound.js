@@ -1,17 +1,114 @@
-// Sound like the world, not the computer.
-// Small synthesized cues: wood, paper, chime, water. No audio files.
+// Studio foley audio engine: warm lowpass master bus, per-cue cooldowns,
+// subtle pitch and gain humanization, and reduced-motion / hidden-tab guards.
+
+const STORE_KEY = 'bloom.sound';
+const COOLDOWN_MS = {
+  lift: 105,
+  tick: 88,
+  plop: 130,
+  paper: 185,
+  pick: 95,
+  chime: 300,
+  publish: 650,
+};
 
 let ctx = null;
-let master = null;
-let noiseBuffer = null;
-const MUTE_KEY = 'bloom.muted';
+let masterBus = null;
+let warmNoise = null;
+const lastPlayed = new Map();
 
 function readMuted() {
-  try { return localStorage.getItem(MUTE_KEY) === '1'; } catch { return false; }
+  try { return localStorage.getItem(STORE_KEY) === 'off'; } catch { return false; }
 }
 
-function writeMuted(value) {
-  try { localStorage.setItem(MUTE_KEY, value ? '1' : '0'); } catch { /* storage may be blocked */ }
+function writeMuted(muted) {
+  try { localStorage.setItem(STORE_KEY, muted ? 'off' : 'on'); } catch {}
+}
+
+function isCalm() {
+  if (typeof document !== 'undefined' && document.documentElement.dataset.motion === 'off') return true;
+  try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
+}
+
+function ensureAudio() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return null;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  try {
+    if (!ctx || ctx.state === 'closed') {
+      ctx = new AC();
+      masterBus = null;
+      warmNoise = null;
+    }
+    if (!masterBus) {
+      const gain = ctx.createGain();
+      gain.gain.value = 0.44;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 5400;
+      lp.Q.value = 0.42;
+      gain.connect(lp);
+      lp.connect(ctx.destination);
+      masterBus = gain;
+    }
+    if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+    return { c: ctx, out: masterBus };
+  } catch {
+    return null;
+  }
+}
+
+function getNoise(c) {
+  if (!warmNoise) {
+    const len = Math.floor(c.sampleRate * 0.9);
+    warmNoise = c.createBuffer(1, len, c.sampleRate);
+    const data = warmNoise.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      last = (last + 0.045 * w) / 1.045;
+      data[i] = last * 3.1;
+    }
+  }
+  const src = c.createBufferSource();
+  src.buffer = warmNoise;
+  return src;
+}
+
+function tone(c, out, { f0, f1 = null, type = 'sine', dur = 0.16, gain = 0.1, attack = 0.005, at = 0 }) {
+  try {
+    const t0 = c.currentTime + at;
+    const osc = c.createOscillator();
+    const amp = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(24, f0), t0);
+    if (f1) osc.frequency.exponentialRampToValueAtTime(Math.max(24, f1), t0 + dur);
+    amp.gain.setValueAtTime(0.0001, t0);
+    amp.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t0 + Math.min(attack, dur * 0.3));
+    amp.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(amp).connect(out);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.04);
+  } catch {}
+}
+
+function brush(c, out, { dur = 0.12, gain = 0.12, freq = 1050, toFreq = null, q = 0.9, type = 'bandpass', at = 0 }) {
+  try {
+    const t0 = c.currentTime + at;
+    const src = getNoise(c);
+    const filter = c.createBiquadFilter();
+    filter.type = type;
+    filter.frequency.setValueAtTime(freq, t0);
+    if (toFreq) filter.frequency.exponentialRampToValueAtTime(toFreq, t0 + dur);
+    filter.Q.value = q;
+    const amp = c.createGain();
+    amp.gain.setValueAtTime(0.0001, t0);
+    amp.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t0 + 0.01);
+    amp.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(filter).connect(amp).connect(out);
+    src.start(t0);
+    src.stop(t0 + dur + 0.04);
+  } catch {}
 }
 
 export const Sound = {
@@ -19,23 +116,17 @@ export const Sound = {
   unlocked: false,
 
   init() {
-    const once = () => { this.unlock(); };
-    window.addEventListener('pointerdown', once, { capture: true, once: true });
-    window.addEventListener('keydown', once, { capture: true, once: true });
+    const unlock = () => this.unlock();
+    window.addEventListener('pointerdown', unlock, { capture: true, once: true });
+    window.addEventListener('keydown', unlock, { capture: true, once: true });
   },
 
   unlock() {
-    if (this.unlocked) { if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {}); return; }
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    try {
-      ctx = new AC();
-      master = ctx.createGain();
-      master.gain.value = 0.32;
-      master.connect(ctx.destination);
-      this.unlocked = true;
-      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    } catch { ctx = null; }
+    if (this.unlocked) {
+      if (ctx && ctx.state === 'suspended') void ctx.resume().catch(() => {});
+      return;
+    }
+    if (ensureAudio()) this.unlocked = true;
   },
 
   setMuted(value) {
@@ -49,96 +140,48 @@ export const Sound = {
     return this.muted;
   },
 
-  _noise() {
-    if (!ctx) return null;
-    if (!noiseBuffer) {
-      const len = Math.floor(ctx.sampleRate * 1.2);
-      noiseBuffer = ctx.createBuffer(1, len, ctx.sampleRate);
-      const data = noiseBuffer.getChannelData(0);
-      let last = 0;
-      for (let i = 0; i < len; i++) {
-        const white = Math.random() * 2 - 1;
-        last = (last + 0.04 * white) / 1.04; // gently brown-tinted noise reads warmer
-        data[i] = last * 3.2;
-      }
-    }
-    return noiseBuffer;
-  },
+  play(cue) {
+    if (this.muted || document.hidden || isCalm()) return;
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
+    const now = performance.now();
+    const gap = COOLDOWN_MS[cue] ?? 100;
+    if (now - (lastPlayed.get(cue) ?? -Infinity) < gap) return;
+    lastPlayed.set(cue, now);
 
-  _tone({ freq, toFreq = null, type = 'sine', dur = 0.3, gain = 0.12, attack = 0.006, when = 0 }) {
-    if (!ctx || this.muted) return;
-    const t0 = ctx.currentTime + when;
-    const osc = ctx.createOscillator();
-    const amp = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, t0);
-    if (toFreq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, toFreq), t0 + dur);
-    amp.gain.setValueAtTime(0.0001, t0);
-    amp.gain.exponentialRampToValueAtTime(gain, t0 + attack);
-    amp.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(amp).connect(master);
-    osc.start(t0);
-    osc.stop(t0 + dur + 0.05);
-  },
+    const env = ensureAudio();
+    if (!env) return;
+    const { c, out } = env;
+    const pitch = cue === 'chime' || cue === 'publish' ? 1 : 0.975 + Math.random() * 0.05;
+    const level = 0.94 + Math.random() * 0.1;
 
-  _noiseBurst({ dur = 0.14, gain = 0.14, type = 'bandpass', freq = 900, toFreq = null, q = 0.9, when = 0 }) {
-    if (!ctx || this.muted) return;
-    const buf = this._noise();
-    if (!buf) return;
-    const t0 = ctx.currentTime + when;
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-    const filter = ctx.createBiquadFilter();
-    filter.type = type;
-    filter.frequency.setValueAtTime(freq, t0);
-    if (toFreq) filter.frequency.exponentialRampToValueAtTime(toFreq, t0 + dur);
-    filter.Q.value = q;
-    const amp = ctx.createGain();
-    amp.gain.setValueAtTime(0.0001, t0);
-    amp.gain.exponentialRampToValueAtTime(gain, t0 + 0.012);
-    amp.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    src.connect(filter).connect(amp).connect(master);
-    src.start(t0);
-    src.stop(t0 + dur + 0.05);
-  },
-
-  play(name) {
-    if (this.muted) return;
-    if (!ctx) this.unlock();
-    if (!ctx) return;
-    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    switch (name) {
-      case 'pickup':
-        this._noiseBurst({ dur: 0.075, gain: 0.13, freq: 820, toFreq: 1350, q: 0.8 });
-        this._tone({ freq: 430, toFreq: 520, type: 'sine', dur: 0.09, gain: 0.05 });
+    switch (cue) {
+      case 'lift':
+        brush(c, out, { dur: 0.07, gain: 0.12 * level, freq: 780 * pitch, toFreq: 1420 * pitch, q: 0.85 });
+        tone(c, out, { f0: 410 * pitch, f1: 520 * pitch, dur: 0.08, gain: 0.045 * level });
         break;
-      case 'detent':
-        this._tone({ freq: 1318.5, type: 'sine', dur: 0.42, gain: 0.085, attack: 0.004 });
-        this._tone({ freq: 1975.5, type: 'sine', dur: 0.3, gain: 0.04, attack: 0.004 });
-        this._tone({ freq: 2637, type: 'sine', dur: 0.16, gain: 0.018, attack: 0.003 });
+      case 'tick':
+        tone(c, out, { f0: 960 * pitch, f1: 420 * pitch, type: 'triangle', dur: 0.042, gain: 0.095 * level, attack: 0.002 });
+        brush(c, out, { dur: 0.028, gain: 0.05 * level, freq: 2100 * pitch, q: 1.4 });
         break;
-      case 'drop':
-        this._tone({ freq: 150, toFreq: 68, type: 'sine', dur: 0.17, gain: 0.24, attack: 0.004 });
-        this._noiseBurst({ dur: 0.09, gain: 0.1, type: 'lowpass', freq: 520, q: 0.6 });
+      case 'plop':
+        tone(c, out, { f0: 168 * pitch, f1: 74 * pitch, dur: 0.145, gain: 0.22 * level, attack: 0.004 });
+        brush(c, out, { dur: 0.07, gain: 0.085 * level, type: 'lowpass', freq: 520 * pitch, q: 0.6 });
         break;
       case 'paper':
-        this._noiseBurst({ dur: 0.2, gain: 0.1, freq: 1500, toFreq: 520, q: 0.7 });
+        brush(c, out, { dur: 0.17, gain: 0.11 * level, freq: 1480 * pitch, toFreq: 490 * pitch, q: 0.72 });
         break;
-      case 'petal':
-        this._tone({ freq: 987.8, type: 'sine', dur: 0.3, gain: 0.05, attack: 0.006 });
-        this._tone({ freq: 1318.5, type: 'sine', dur: 0.34, gain: 0.035, attack: 0.008, when: 0.05 });
+      case 'pick':
+        tone(c, out, { f0: 540 * pitch, f1: 680 * pitch, dur: 0.07, gain: 0.06 * level, attack: 0.003 });
+        break;
+      case 'chime':
+        tone(c, out, { f0: 880, dur: 0.34, gain: 0.065 * level, attack: 0.005 });
+        tone(c, out, { f0: 1318.5, dur: 0.38, gain: 0.048 * level, attack: 0.007, at: 0.055 });
         break;
       case 'publish':
         [523.25, 659.25, 783.99].forEach((f, i) => {
-          this._tone({ freq: f, type: 'triangle', dur: 0.62, gain: 0.11, attack: 0.01, when: i * 0.095 });
-          this._tone({ freq: f * 2, type: 'sine', dur: 0.4, gain: 0.03, attack: 0.012, when: i * 0.095 });
+          tone(c, out, { f0: f, type: 'triangle', dur: 0.56, gain: 0.085 * level, attack: 0.01, at: i * 0.085 });
+          tone(c, out, { f0: f * 2, type: 'sine', dur: 0.34, gain: 0.022 * level, attack: 0.012, at: i * 0.085 });
         });
-        this._tone({ freq: 1567.98, type: 'sine', dur: 0.5, gain: 0.028, attack: 0.02, when: 0.3 });
-        break;
-      case 'knock':
-        this._tone({ freq: 190, toFreq: 120, type: 'triangle', dur: 0.13, gain: 0.2, attack: 0.004 });
-        this._noiseBurst({ dur: 0.03, gain: 0.08, type: 'lowpass', freq: 320, q: 0.7 });
         break;
       default:
         break;

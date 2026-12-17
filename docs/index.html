@@ -3,22 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bloom — editors that feel alive</title>
-<meta name="description" content="Bloom is a standard for canvas editors that are effortless, unbreakable, and alive. The skill, the beauty layer, and a live playground.">
-<meta property="og:title" content="Bloom — editors that feel alive">
-<meta property="og:description" content="A standard for fluid, impossible-to-break canvas editors. Live playground, ten rules, beauty layer, and the installable skill.">
+<title>Bloom: A Standard for Direct-Manipulation Canvas Editors</title>
+<meta name="description" content="Bloom is an open-source engineering standard and installable skill for canvas editors built on pure constraint solvers, continuous spring physics, and quiet chrome.">
+<meta property="og:title" content="Bloom: A Standard for Direct-Manipulation Canvas Editors">
+<meta property="og:description" content="Pure constraint solvers, continuous spring physics, landmark FLIP morphing, and quiet chrome. Three live studios and an installable agent skill.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kindafrontier.github.io/bloom/">
 <meta property="og:image" content="https://kindafrontier.github.io/bloom/media/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Bloom — editors that feel alive">
-<meta name="twitter:description" content="A standard for fluid, impossible-to-break canvas editors. Live playground, ten rules, beauty layer, and the installable skill.">
+<meta name="twitter:title" content="Bloom: A Standard for Direct-Manipulation Canvas Editors">
+<meta name="twitter:description" content="Pure constraint solvers, continuous spring physics, landmark FLIP morphing, and quiet chrome.">
 <meta name="twitter:image" content="https://kindafrontier.github.io/bloom/media/og.jpg">
-<meta name="theme-color" content="#f6efe2">
+<meta name="theme-color" content="#f5efe4">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<script>document.documentElement.classList.add("js");</script>
 <link rel="preload" href="assets/fonts/cormorant-garamond-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/instrument-sans-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/instrument-sans-500.woff2" as="font" type="font/woff2" crossorigin>
@@ -30,34 +29,33 @@
 </head>
 <body id="top">
 
-<div class="ambient" aria-hidden="true">
-  <div class="ambient-light"></div>
-</div>
-<canvas class="ambient-motes" id="ambient-motes" aria-hidden="true"></canvas>
+<header class="site-header">
+  <div class="wrap nav-row">
+    <a class="brand" href="#top" aria-label="Bloom home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="9.5" r="4.5" fill="currentColor"/>
+        <circle cx="22.2" cy="14" r="4.5" fill="currentColor"/>
+        <circle cx="19.8" cy="21.3" r="4.5" fill="currentColor"/>
+        <circle cx="12.2" cy="21.3" r="4.5" fill="currentColor"/>
+        <circle cx="9.8" cy="14" r="4.5" fill="currentColor"/>
+        <circle cx="16" cy="16" r="3.2" fill="#c79b52"/>
+      </svg>
+      <span>Bloom</span>
+    </a>
 
-<header class="wrap site-nav">
-  <a class="brand" href="#top" aria-label="Bloom, home">
-    <svg class="brand-mark" viewBox="0 0 64 64" aria-hidden="true">
-      <g fill="currentColor">
-        <circle cx="32" cy="19" r="9"/><circle cx="44" cy="28" r="9"/><circle cx="39" cy="42" r="9"/>
-        <circle cx="25" cy="42" r="9"/><circle cx="20" cy="28" r="9"/>
-      </g>
-      <circle cx="32" cy="32" r="6.5" fill="#d8a24a"/>
-    </svg>
-    <span>Bloom</span>
-    <small>standard</small>
-  </a>
-  <nav class="nav-links" aria-label="Sections">
-    <a href="#demo">Demo</a>
-    <a href="#playground">Playground</a>
-    <a href="#rules">Ten rules</a>
-    <a href="#tokens">Tokens</a>
-    <a href="#install">Install</a>
-  </nav>
-  <button class="pebble sound-toggle" id="sound-toggle" type="button" aria-pressed="true" title="Toggle sound">
-    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8H3Z" fill="currentColor"/><path d="M13 7.5c1 .9 1 4.1 0 5M15.5 5.5c2.2 2 2.2 7 0 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-    <span id="sound-label">Sound on</span>
-  </button>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#workbench">Workbench</a>
+      <a href="#proof">Proof</a>
+      <a href="#rules">Ten rules</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#install">Install</a>
+    </nav>
+
+    <button class="btn-quiet sound-toggle" id="sound-toggle" type="button" aria-pressed="true">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8v4h3l4 3V5L6 8H3Z" fill="currentColor"/><path d="M13 7.5c1 .9 1 4.1 0 5M15.5 5.5c2.2 2 2.2 7 0 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      <span id="sound-label">Sound on</span>
+    </button>
+  </div>
 </header>
 
 <main>
@@ -65,597 +63,443 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="eyebrow" data-reveal>
-          <svg class="leaf" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15C5 7 11 4 17 3c-1 6-4 12-12 13 0-3 2-6 6-8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          A standard for editors that feel alive
-        </p>
-        <h1 data-reveal>Make it feel <em>alive.</em></h1>
-        <p class="lead" data-reveal>Bloom is a standard for canvas editors that are effortless, unbreakable, and alive. The hand leads, the solver makes it fit, and every result looks grown rather than assembled.</p>
-        <div class="hero-actions" data-reveal>
-          <a class="pebble primary" href="#playground">Open the playground
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5 15.5 10 11 14.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </a>
-          <a class="pebble" href="#rules">Read the ten rules</a>
+        <h1>Direct manipulation that holds its shape.</h1>
+        <p class="hero-lead">Bloom is an open-source standard and installable skill for canvas editors built on pure constraint solvers, continuous spring physics, and chrome that steps out of the way.</p>
+        <div class="hero-actions">
+          <a class="btn-primary" href="#workbench">Open the workbench</a>
+          <a class="btn-secondary" href="#install">Install the skill</a>
         </div>
-        <ul class="promises" data-reveal aria-label="The four promises">
-          <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5 8 14l8-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Zero effort to a good result</li>
-          <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5 8 14l8-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Infinite customization</li>
-          <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5 8 14l8-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Impossible to break</li>
-          <li><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10.5 8 14l8-9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Hard to make ugly</li>
-        </ul>
       </div>
 
-      <figure class="hero-art" aria-label="A composition being edited in Bloom: a church photo, a headline, a botanical palette card and a solver note.">
-        <svg class="hero-sprig" viewBox="0 0 220 260" aria-hidden="true">
-          <path d="M120 258C118 196 136 122 190 44" fill="none" stroke="#7a9659" stroke-width="3.4" stroke-linecap="round"/>
-          <g fill="#7a9659">
-            <path d="M134 206c-22-6-34-20-36-40 20 2 34 16 36 40Z"/>
-            <path d="M142 170c18-10 26-26 24-46-18 8-26 24-24 46Z"/>
-            <path d="M154 132c-18-8-26-22-26-42 18 6 26 20 26 42Z"/>
-            <path d="M168 98c14-10 18-24 14-42-14 8-18 22-14 42Z"/>
-            <path d="M186 58c-10-10-12-22-6-38 10 8 12 22 6 38Z" fill="#a9b88a"/>
-            <path d="M128 238c-18-2-30-12-36-30 18 0 30 12 36 30Z" fill="#a9b88a"/>
-          </g>
-        </svg>
-
-        <div class="hero-stage" data-hero-grow>
-          <div class="hero-photo">
-            <img src="assets/photos/church.webp" width="1248" height="832" alt="A small white country church among trees in golden evening light">
-          </div>
-          <div class="hero-stage-copy">
-            <p class="hero-over">Sundays · 9:00 and 10:45</p>
-            <h2>A small church with a wide table.</h2>
-            <p class="hero-sub">Come as you are. Coffee is on, and there is always room for one more chair.</p>
-          </div>
-          <div class="hero-guide" aria-hidden="true"><span></span></div>
-        </div>
-
-        <div class="hero-float palette-float" data-hero-grow>
-          <span class="swatch-row" aria-hidden="true">
-            <i style="--c:#6f8a52"></i><i style="--c:#a9b88a"></i><i style="--c:#d8a24a"></i><i style="--c:#c26a4a"></i>
-          </span>
-          <span class="float-copy"><b>Botanical palette</b><small>Moss · one accent</small></span>
-        </div>
-
-        <div class="hero-chip solver-chip" data-hero-grow>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 12 8l5.5 2-5.5 2-2 5.5L8 12l-5.5-2L8 8l2-5.5Z" fill="currentColor"/></svg>
-          Solver · contrast 12.1:1
-        </div>
-
-        <span class="petal p1" aria-hidden="true"></span>
-        <span class="petal p2" aria-hidden="true"></span>
-        <span class="petal p3" aria-hidden="true"></span>
+      <figure class="hero-figure">
+        <img src="assets/photos/studio.webp" width="1248" height="832" alt="Sunlit oak studio table with matte stoneware vessels, folded linen, brass calipers, and cotton rag sheets beside tall arched windows">
+        <figcaption>Three working studios below: an open typesetting spread, a morphing website canvas, and a multi-format poster stage.</figcaption>
       </figure>
     </div>
   </section>
 
-  <!-- DEMO -->
-  <section id="demo" class="demo">
+  <!-- THREE-STUDIO WORKBENCH -->
+  <section id="workbench" class="workbench-sec">
     <div class="wrap">
       <div class="sec-head">
-        <p class="eyebrow" data-reveal>
-          <svg class="leaf" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15C5 7 11 4 17 3c-1 6-4 12-12 13 0-3 2-6 6-8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Proof, in motion
-        </p>
-        <h2 data-reveal>Watch it <em>fit.</em></h2>
-        <p class="lead" data-reveal>One unedited take from the live playground below. Drag a section. Drop a photo onto a paragraph and keep every word. Press Try to break it, then cut the same design from a 1080 square to a 9:16 story and export the PNG.</p>
+        <h2>Interactive workbench</h2>
+        <p class="sec-lead">Touch the work directly. Every studio runs a pure solver behind the pointer, with zero permanent inspector rails and one-step undo.</p>
       </div>
 
-      <div class="demo-layout">
-        <figure class="demo-film" data-reveal>
-          <video id="demo-video" poster="media/demo-poster.webp" muted loop playsinline autoplay controls preload="metadata" width="1100" height="1250" aria-label="Bloom playground demo: dragging a section, dropping a photo into a paragraph, repairing a long title and bad colors, and cutting a 9:16 flyer.">
-            <source src="media/bloom-demo.mp4" type="video/mp4">
-            <p>Your browser cannot play the video. <a href="media/bloom-demo.mp4">Download the MP4</a> or view the <a href="media/bloom-demo.gif">animated GIF</a>.</p>
-          </video>
-          <figcaption><span class="live-dot" aria-hidden="true"></span> Recorded live in one take, no sound, 22 seconds. <a href="media/bloom-demo.mp4">MP4</a> · <a href="media/bloom-demo.gif">GIF</a></figcaption>
-        </figure>
-
-        <div class="demo-notes">
-          <article class="demo-step" data-reveal>
-            <span class="no">01</span>
-            <div><h3>A section moves</h3><p>Grab the grip and drop Welcome below Visit. Neighbors make room while you drag, the seam sits where the section will land, and the hand gets no lag or easing.</p></div>
-          </article>
-          <article class="demo-step" data-reveal>
-            <span class="no">02</span>
-            <div><h3>A photo finds its place</h3><p>Drag the coffee-table photo onto Visit. The paragraph keeps every word and the photo takes the side it was given. Let go and the drop blooms with a petal ring.</p></div>
-          </article>
-          <article class="demo-step" data-reveal>
-            <span class="no">03</span>
-            <div><h3>Try to break it</h3><p>Five worst-case edits run at once: a runaway title, white ink, neon magenta, a minimum-width photo, and an extra section. The solver fits, re-inks, softens, and clamps every one. One undo puts it all back.</p></div>
-          </article>
-          <article class="demo-step" data-reveal>
-            <span class="no">04</span>
-            <div><h3>One design, every size</h3><p>The same model drives the square, portrait, and story flyer. Move the photo to set the focal point; the title refits, the readout follows, and Export PNG writes a real 1080 × 1080 file.</p></div>
-          </article>
-        </div>
-      </div>
-
-      <div class="shot-grid">
-        <figure class="shot" data-reveal>
-          <img src="images/playground-repaired.jpg" alt="The Bloom website canvas after Try to break it: a long title refits, a photo lands beside the paragraph, and the status line reports every attempt repaired." loading="lazy" decoding="async" width="1160" height="1342">
-          <figcaption><b>Impossible to break.</b> After five bad edits and five repairs. One undo restores the whole page.</figcaption>
-        </figure>
-        <figure class="shot" data-reveal>
-          <img src="images/flyer-export.png" alt="The square flyer exported from Bloom as a 1080 by 1080 PNG: a photograph of a winding hill path, the title Psalms of Ascent, and the line Sundays in October · Grace Chapel." loading="lazy" decoding="async" width="1080" height="1080">
-          <figcaption><b>A real PNG.</b> Exported in the browser at 1080 × 1080, title fitted and contrast solved.</figcaption>
-        </figure>
-        <figure class="shot" data-reveal>
-          <img src="images/flyer-story.jpg" alt="A 9:16 story flyer in the Bloom flyer studio: a hillside path photo, a white title card reading Psalms of Ascent, and the story size readout." loading="lazy" decoding="async" width="1160" height="712">
-          <figcaption><b>One model, four outputs.</b> The stage, the readout, and the export all read the same design.</figcaption>
-        </figure>
-      </div>
-    </div>
-  </section>
-
-  <!-- THE FEELING -->
-  <section id="feeling" class="feeling">
-    <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow" data-reveal>
-          <svg class="leaf" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15C5 7 11 4 17 3c-1 6-4 12-12 13 0-3 2-6 6-8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          The Bloom feel
-        </p>
-        <h2 data-reveal>Built into <em>the system.</em></h2>
-        <p class="lead" data-reveal>Bloom treats beauty the way it treats layout validity: built in, measured, and checked before anything ships. These six cards are live. Watch them, press them, and listen.</p>
-      </div>
-
-      <div class="feels">
-        <article class="feel-card" data-reveal>
-          <div class="feel-demo demo-light" aria-hidden="true">
-            <div class="mini-page">
-              <span class="mini-line w60"></span><span class="mini-line w85"></span><span class="mini-line w45"></span>
-              <span class="mini-btn"></span>
-            </div>
-            <span class="mini-sun"></span>
+      <div class="workbench" id="workbench-shell">
+        <div class="wb-bar">
+          <div class="seg-tabs" id="studio-tabs" data-active="spread" role="tablist" aria-label="Studio mode">
+            <span class="seg-thumb" aria-hidden="true"></span>
+            <button class="on" id="tab-spread" data-studio-tab="spread" role="tab" aria-selected="true" aria-controls="panel-spread" type="button">Spread</button>
+            <button id="tab-website" data-studio-tab="website" role="tab" aria-selected="false" aria-controls="panel-website" type="button">Website</button>
+            <button id="tab-poster" data-studio-tab="poster" role="tab" aria-selected="false" aria-controls="panel-poster" type="button">Poster</button>
           </div>
-          <h3>Warm light</h3>
-          <p>One sun direction, warm whites, umber-tinted shadows, and a soft glow on focus. Nothing pure black, nothing flat gray.</p>
-        </article>
 
-        <article class="feel-card" data-reveal>
-          <div class="feel-demo demo-grow" aria-hidden="true">
-            <div class="grow-card grow-loop">
-              <span class="grow-dot"></span>
-              <span class="mini-line w75"></span><span class="mini-line w50"></span>
-            </div>
-            <div class="grow-card grow-loop delay">
-              <span class="grow-dot honey"></span>
-              <span class="mini-line w60"></span><span class="mini-line w80"></span>
-            </div>
-          </div>
-          <h3>Growth</h3>
-          <p>Everything arrives by growing. Cards unfurl from the button that opened them, sections sprout, photos develop. Nothing pops in dead.</p>
-        </article>
-
-        <article class="feel-card" data-reveal>
-          <div class="feel-demo demo-ambient" aria-hidden="true">
-            <span class="ambient-orb"></span>
-            <canvas class="mini-motes" data-motes="20"></canvas>
-            <span class="ambient-leaf"></span>
-          </div>
-          <h3>Ambient life</h3>
-          <p>The resting screen breathes. Slow drifting light, a few floating motes, a quiet sway. Paused offscreen, gone under reduced motion.</p>
-        </article>
-
-        <article class="feel-card" data-reveal>
-          <div class="feel-demo demo-press">
-            <button class="pebble press-pebble" id="press-pebble" type="button">Press the pebble</button>
-            <span class="press-ring" id="press-ring" aria-hidden="true"></span>
-          </div>
-          <h3>Touchable surfaces</h3>
-          <p>Paper grain, pebble buttons, organic radii, and warm brass accents. Hover lifts toward the light. Press presses in.</p>
-        </article>
-
-        <article class="feel-card" data-reveal>
-          <div class="feel-demo demo-color" aria-hidden="true">
-            <div class="color-demo-card" id="color-demo-card">
-              <span class="color-dot"></span>
-              <span class="color-title">A quiet word</span>
-              <span class="color-btn">Open</span>
-            </div>
-          </div>
-          <h3>Botanical color</h3>
-          <p>Moss, sage, honey, terracotta, morning blue, blossom. Brand colors are folded in by the resolver. One accent blooms at a time.</p>
-        </article>
-
-        <article class="feel-card" data-reveal>
-          <div class="feel-demo demo-wonder">
-            <button class="pebble wonder-pebble" id="wonder-pebble" type="button">
-              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3c2.5 2 2.5 4.5 0 6.5C7.5 7.5 7.5 5 10 3ZM16 9.5c-2 2.5-4.5 2.5-6.5 0 2-2.5 4.5-2.5 6.5 0ZM4 9.5c2.5 2 2.5 4.5 0 6.5-2-2-2-4.5 0-6.5Z" fill="currentColor"/></svg>
-              Send a petal
-            </button>
-          </div>
-          <h3>Small wonders</h3>
-          <p>One small gift per moment: a petal ring on a drop, a glint on a detent, a leaf on delete, a firefly after idling. Never confetti.</p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- PLAYGROUND -->
-  <section id="playground" class="playground">
-    <div class="wrap">
-      <div class="sec-head">
-        <p class="eyebrow" data-reveal>
-          <svg class="leaf" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15C5 7 11 4 17 3c-1 6-4 12-12 13 0-3 2-6 6-8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Live playground
-        </p>
-        <h2 data-reveal>Try to <em>break it.</em></h2>
-        <p class="lead" data-reveal>This is a working canvas editor built to the standard. Drag a section. Edit a headline. Drop a photo on the paragraph. Then press Try to break it and watch the solver keep every result well set.</p>
-      </div>
-
-      <div class="play-stage" id="play-stage">
-        <div class="play-top">
-          <div class="seg tabs" role="tablist" aria-label="Playground mode">
-            <button class="on" id="tab-site" role="tab" aria-selected="true" aria-controls="panel-site" type="button">Website</button>
-            <button id="tab-flyer" role="tab" aria-selected="false" aria-controls="panel-flyer" type="button">Flyer</button>
-          </div>
-          <div class="play-top-right">
-            <div class="seg device-seg" id="device-seg" role="group" aria-label="Preview width">
+          <div class="wb-right">
+            <div class="device-seg" id="device-seg" data-dev="desktop" role="group" aria-label="Website preview width" hidden>
+              <span class="dev-thumb" aria-hidden="true"></span>
               <button class="on" data-device="desktop" type="button" aria-pressed="true">Desktop</button>
               <button data-device="phone" type="button" aria-pressed="false">Phone</button>
             </div>
-            <div class="seg history-seg" role="group" aria-label="History">
-              <button id="undo" type="button" aria-label="Undo" title="Undo (Ctrl or Cmd + Z)" disabled>
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 6 4 10l4 4M4.5 10H12a4 4 0 0 1 0 8h-2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+
+            <div class="hist-group" role="group" aria-label="History">
+              <button class="icon-btn" id="wb-undo" type="button" aria-label="Undo" title="Undo (Ctrl or Cmd + Z)" disabled>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 6 4 10l4 4M4.5 10H12a4 4 0 0 1 0 8h-2" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
-              <button id="redo" type="button" aria-label="Redo" title="Redo (Ctrl or Cmd + Shift + Z)" disabled>
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 6 4 4-4 4M15.5 10H8a4 4 0 0 0 0 8h2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <button class="icon-btn" id="wb-redo" type="button" aria-label="Redo" title="Redo (Ctrl or Cmd + Shift + Z)" disabled>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 6 4 4-4 4M15.5 10H8a4 4 0 0 0 0 8h2" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>
               </button>
             </div>
-            <button class="pebble small" id="reset" type="button">Reset</button>
+
+            <button class="btn-quiet btn-sm" id="wb-reset" type="button">Reset</button>
           </div>
         </div>
 
-        <!-- WEBSITE PANEL -->
-        <div id="panel-site" role="tabpanel" aria-labelledby="tab-site">
-          <div class="editor-frame" id="editor-frame" data-device="desktop">
-            <div class="frame-bar">
-              <div class="frame-name">
-                <span class="frame-mark" aria-hidden="true">
-                  <svg viewBox="0 0 20 20"><path d="M3 15C5 7 11 4 17 3c-1 6-4 12-12 13 0-3 2-6 6-8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </span>
-                Grace Chapel <span class="frame-meta">your site</span>
-              </div>
-              <div class="frame-live"><span class="live-dot" aria-hidden="true"></span>Live canvas</div>
+        <!-- STUDIO 1: OPEN SPREAD -->
+        <div id="panel-spread" class="studio-panel" role="tabpanel" aria-labelledby="tab-spread">
+          <div class="spread-stage" id="spread-stage">
+            <canvas id="spread-canvas" tabindex="0" role="application" aria-label="Open book spread. Drag the plate through the text, drag the column seam or margins, or use arrow keys to move the plate."></canvas>
+
+            <input id="spread-title-input" class="spread-title-input" type="text" maxlength="140" aria-label="Edit chapter title" hidden>
+            <div id="spread-readout" class="live-readout" aria-hidden="true"></div>
+
+            <div id="spread-toolbar" class="float-toolbar" role="toolbar" aria-label="Plate controls" hidden>
+              <button type="button" data-plate-photo="courtyard" aria-pressed="true">Courtyard</button>
+              <button type="button" data-plate-photo="studio" aria-pressed="false">Studio</button>
+              <button type="button" data-plate-photo="table" aria-pressed="false">Table</button>
+              <button type="button" data-plate-photo="path" aria-pressed="false">Ridge</button>
+              <span class="tb-sep" aria-hidden="true"></span>
+              <button type="button" data-plate-act="center">Center</button>
+              <button type="button" data-plate-act="size">Reset size</button>
+            </div>
+          </div>
+
+          <div class="studio-dock" id="spread-dock" aria-label="Spread settings">
+            <div class="dock-group" role="group" aria-label="Paper mood">
+              <button class="dock-pill on" data-mood="daylight" type="button" aria-pressed="true">Daylight Rag</button>
+              <button class="dock-pill" data-mood="parchment" type="button" aria-pressed="false">Parchment</button>
+              <button class="dock-pill" data-mood="slate" type="button" aria-pressed="false">Evening Slate</button>
             </div>
 
-            <div class="frame-body">
-              <div class="site" id="site" data-palette="moss">
-                <section class="blk blk-hero" data-id="hero" data-title="Welcome">
-                  <div class="blk-bar">
-                    <button class="grip" type="button" data-grip="hero" aria-label="Move the Welcome section. Arrow up and down reorder.">
-                      <svg viewBox="0 0 12 16" aria-hidden="true"><g fill="currentColor"><circle cx="3.5" cy="4" r="1.5"/><circle cx="8.5" cy="4" r="1.5"/><circle cx="3.5" cy="8" r="1.5"/><circle cx="8.5" cy="8" r="1.5"/><circle cx="3.5" cy="12" r="1.5"/><circle cx="8.5" cy="12" r="1.5"/></g></svg>
-                    </button>
-                    <span class="blk-name">Welcome</span>
-                    <span class="blk-hint">drag to move</span>
+            <div class="dock-group" role="group" aria-label="Columns">
+              <button class="dock-pill" data-cols="1" type="button" aria-pressed="false">1 column</button>
+              <button class="dock-pill on" data-cols="2" type="button" aria-pressed="true">2 columns</button>
+            </div>
+
+            <div class="dock-group" role="group" aria-label="Type scale">
+              <button class="dock-pill" data-scale="0.88" type="button" aria-pressed="false">Compact</button>
+              <button class="dock-pill on" data-scale="1" type="button" aria-pressed="true">Classic</button>
+              <button class="dock-pill" data-scale="1.12" type="button" aria-pressed="false">Generous</button>
+            </div>
+
+            <button class="btn-primary btn-sm dock-push" id="spread-stress" type="button">Try to break it</button>
+          </div>
+        </div>
+
+        <!-- STUDIO 2: MORPHING WEBSITE -->
+        <div id="panel-website" class="studio-panel" role="tabpanel" aria-labelledby="tab-website" hidden>
+          <div class="site-mat">
+            <div class="site-live-pill" id="site-live-pill" hidden>
+              <span>Published at alderandloom.studio</span>
+            </div>
+
+            <div class="site-frame" id="site-frame" data-device="desktop">
+              <div class="ws-canvas" id="site-canvas" data-layout="editorial">
+                <header class="ws-nav">
+                  <span class="ws-brand editable" contenteditable="true" spellcheck="false" data-field="brand">Alder &amp; Loom</span>
+                  <span class="ws-nav-meta editable" contenteditable="true" spellcheck="false" data-field="navMeta">Portland, OR</span>
+                </header>
+
+                <section class="ws-sec ws-hero" data-id="hero" data-title="Welcome" tabindex="0" aria-label="Welcome section. Drag handle to reorder or press Arrow Up and Down.">
+                  <div class="ws-chrome">
+                    <button class="ws-handle" type="button" data-drag-sec="hero" aria-label="Move Welcome section">Move</button>
                   </div>
-                  <div class="blk-hero-grid" id="hero-grid">
-                    <div class="hero-copy">
-                      <p class="site-over" contenteditable="true" spellcheck="false" data-field="overline" aria-label="Eyebrow line">Sundays · 9:00 and 10:45</p>
-                      <h2 class="site-h1 editable" contenteditable="true" spellcheck="false" data-field="title" role="textbox" aria-label="Headline">A small church with a wide table.</h2>
-                      <p class="site-lead editable" contenteditable="true" spellcheck="false" data-field="lead" role="textbox" aria-label="Lead paragraph">Come as you are. Coffee is on, the kids have a place, and there is always room for one more chair.</p>
+                  <div class="ws-inner ws-hero-grid" id="site-hero-grid">
+                    <div class="ws-hero-copy" data-morph="hero-copy">
+                      <p class="ws-kicker editable" contenteditable="true" spellcheck="false" data-field="overline">Open studio, Thursday to Sunday</p>
+                      <h3 class="ws-h1 editable" contenteditable="true" spellcheck="false" data-field="title">Stoneware and letterpress, made slowly by hand.</h3>
+                      <p class="ws-lead editable" contenteditable="true" spellcheck="false" data-field="lead">We throw tableware in unglazed stoneware and print short-run monographs on cotton rag. Stop in to see the kiln yard or pull a proof.</p>
+                      <span class="ws-btn editable" contenteditable="true" spellcheck="false" data-field="ctaPrimary">Book a studio visit</span>
                     </div>
-                    <figure class="hero-photo" id="hero-photo">
-                      <img src="assets/photos/church.webp" width="1248" height="832" alt="" draggable="false">
-                      <button class="grip grip-resize" id="photo-grip" type="button" aria-label="Resize hero photo. Arrow left and right.">
-                        <svg viewBox="0 0 18 16" aria-hidden="true"><path d="M2 8h14M5 4.5 1.5 8 5 11.5M13 4.5 16.5 8 13 11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                      </button>
-                      <span class="bubble" id="photo-bubble" aria-hidden="true">42%</span>
+
+                    <figure class="ws-hero-photo" id="site-hero-photo" data-morph="hero-photo">
+                      <img id="site-hero-img" src="assets/photos/studio.webp" width="1248" height="832" alt="Stoneware vessels and cotton paper on an oak studio table" draggable="false">
+                      <button class="ws-split-grip" id="site-photo-grip" type="button" aria-label="Resize hero photograph split" aria-valuemin="34" aria-valuemax="56" aria-valuenow="45"></button>
+                      <span class="ws-bubble" id="site-photo-bubble" aria-hidden="true">45%</span>
                     </figure>
                   </div>
                 </section>
 
-                <section class="blk blk-week" data-id="week" data-title="This week">
-                  <div class="blk-bar">
-                    <button class="grip" type="button" data-grip="week" aria-label="Move the This week section. Arrow up and down reorder.">
-                      <svg viewBox="0 0 12 16" aria-hidden="true"><g fill="currentColor"><circle cx="3.5" cy="4" r="1.5"/><circle cx="8.5" cy="4" r="1.5"/><circle cx="3.5" cy="8" r="1.5"/><circle cx="8.5" cy="8" r="1.5"/><circle cx="3.5" cy="12" r="1.5"/><circle cx="8.5" cy="12" r="1.5"/></g></svg>
-                    </button>
-                    <span class="blk-name">This week</span>
-                    <span class="blk-hint">drag to move</span>
+                <section class="ws-sec ws-program" data-id="program" data-title="Workshop" tabindex="0" aria-label="Workshop schedule section. Drag handle to reorder or press Arrow Up and Down.">
+                  <div class="ws-chrome">
+                    <button class="ws-handle" type="button" data-drag-sec="program" aria-label="Move Workshop section">Move</button>
                   </div>
-                  <h3 class="site-h3">This week at Grace</h3>
-                  <div class="week-grid">
-                    <article class="week-card"><span class="week-day">Sun</span><h4>Gathering</h4><p>9:00 and 10:45 · Sanctuary</p></article>
-                    <article class="week-card"><span class="week-day">Thu</span><h4>Community night</h4><p>6:30 · Dinner in the hall</p></article>
-                    <article class="week-card"><span class="week-day">Sat</span><h4>Work day</h4><p>8:00 · Kitchen garden</p></article>
+                  <div class="ws-inner">
+                    <h3 class="ws-h2 editable" contenteditable="true" spellcheck="false" data-field="programTitle" data-morph="prog-head">This month in the workshop</h3>
+                    <div class="ws-program-grid" data-morph="prog-grid">
+                      <article class="ws-prog-item">
+                        <span class="ws-day editable" contenteditable="true" spellcheck="false" data-field="p0Day">Thu 18</span>
+                        <h4 class="editable" contenteditable="true" spellcheck="false" data-field="p0Title">Wheel throwing</h4>
+                        <p class="editable" contenteditable="true" spellcheck="false" data-field="p0Meta">6:00 pm, Clay room</p>
+                      </article>
+                      <article class="ws-prog-item">
+                        <span class="ws-day editable" contenteditable="true" spellcheck="false" data-field="p1Day">Sat 20</span>
+                        <h4 class="editable" contenteditable="true" spellcheck="false" data-field="p1Title">Open kiln firing</h4>
+                        <p class="editable" contenteditable="true" spellcheck="false" data-field="p1Meta">10:00 am, Courtyard</p>
+                      </article>
+                      <article class="ws-prog-item">
+                        <span class="ws-day editable" contenteditable="true" spellcheck="false" data-field="p2Day">Sun 28</span>
+                        <h4 class="editable" contenteditable="true" spellcheck="false" data-field="p2Title">Letterpress folio</h4>
+                        <p class="editable" contenteditable="true" spellcheck="false" data-field="p2Meta">1:00 pm, Press table</p>
+                      </article>
+                    </div>
                   </div>
                 </section>
 
-                <section class="blk blk-visit" data-id="visit" data-title="Visit">
-                  <div class="blk-bar">
-                    <button class="grip" type="button" data-grip="visit" aria-label="Move the Visit section. Arrow up and down reorder.">
-                      <svg viewBox="0 0 12 16" aria-hidden="true"><g fill="currentColor"><circle cx="3.5" cy="4" r="1.5"/><circle cx="8.5" cy="4" r="1.5"/><circle cx="3.5" cy="8" r="1.5"/><circle cx="8.5" cy="8" r="1.5"/><circle cx="3.5" cy="12" r="1.5"/><circle cx="8.5" cy="12" r="1.5"/></g></svg>
-                    </button>
-                    <span class="blk-name">Visit</span>
-                    <span class="blk-hint">drop the photo on this paragraph</span>
+                <section class="ws-sec ws-visit" data-id="visit" data-title="Visit" tabindex="0" aria-label="Visit section. Drop a photo onto the left or right side, or drag handle to reorder.">
+                  <div class="ws-chrome">
+                    <button class="ws-handle" type="button" data-drag-sec="visit" aria-label="Move Visit section">Move</button>
                   </div>
-                  <div class="visit-grid" id="visit-grid">
-                    <div class="visit-text">
-                      <h3 class="site-h3">Plan a visit</h3>
-                      <p>Tell us you are coming and someone will meet you at the door with coffee. No forms to fill out, no dress code.</p>
-                      <span class="site-btn">Say hello</span>
+                  <div class="ws-inner ws-visit-grid">
+                    <div class="ws-visit-copy" data-morph="visit-copy">
+                      <h3 class="ws-h2 editable" contenteditable="true" spellcheck="false" data-field="visitTitle">Visit the courtyard</h3>
+                      <p class="ws-body editable" contenteditable="true" spellcheck="false" data-field="visitBody">No appointment needed on weekends. Coffee is on the bench by ten, and every vessel on the shelf can be held before you take it home.</p>
+                      <span class="ws-btn editable" contenteditable="true" spellcheck="false" data-field="visitCta">Get directions</span>
                     </div>
-                    <figure class="visit-photo" id="visit-photo" hidden>
-                      <img src="assets/photos/table.webp" width="1200" height="800" alt="" draggable="false">
-                      <button class="photo-remove" id="photo-remove" type="button" aria-label="Remove photo">
-                        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                      </button>
+                    <figure class="ws-visit-photo" id="site-visit-photo" data-morph="visit-photo" hidden>
+                      <img id="site-visit-img" src="assets/photos/table.webp" width="1200" height="800" alt="Studio table with linen, bread, and ceramic mugs" draggable="false">
                     </figure>
                   </div>
                 </section>
-              </div>
-            </div>
-          </div>
 
-          <div class="dock" id="site-dock" aria-label="Editor tools">
-            <div class="dock-group">
-              <span class="dock-label">Palette</span>
-              <div class="swatches" id="site-swatches" role="group" aria-label="Accent palette">
-                <button class="swatch on" data-accent="#6f8a52" data-name="moss" type="button" aria-label="Moss" aria-pressed="true" style="--c:#6f8a52"></button>
-                <button class="swatch" data-accent="#d8a24a" data-name="honey" type="button" aria-label="Honey" aria-pressed="false" style="--c:#d8a24a"></button>
-                <button class="swatch" data-accent="#c26a4a" data-name="terracotta" type="button" aria-label="Terracotta" aria-pressed="false" style="--c:#c26a4a"></button>
-                <button class="swatch" data-accent="#8fb4c7" data-name="morning" type="button" aria-label="Morning blue" aria-pressed="false" style="--c:#8fb4c7"></button>
-                <button class="swatch" data-accent="#e3a7ad" data-name="blossom" type="button" aria-label="Blossom" aria-pressed="false" style="--c:#e3a7ad"></button>
-                <label class="swatch-custom" title="Your brand color">
-                  <input type="color" id="site-brand" value="#6f8a52" aria-label="Your brand color">
-                  <span aria-hidden="true">+</span>
-                </label>
+                <footer class="ws-foot">
+                  <span>Alder &amp; Loom Studio</span>
+                  <span>814 NW Flanders St, Portland</span>
+                </footer>
               </div>
             </div>
-            <span class="dock-sep" aria-hidden="true"></span>
-            <div class="dock-group">
-              <span class="dock-label">Seeds</span>
-              <div class="seeds" id="site-seeds" role="group" aria-label="Seeds">
-                <button class="seed on" data-seed="quiet" type="button" aria-pressed="true">Quiet</button>
-                <button class="seed" data-seed="harvest" type="button" aria-pressed="false">Harvest</button>
-                <button class="seed" data-seed="morning" type="button" aria-pressed="false">Morning</button>
-              </div>
-            </div>
-            <span class="dock-sep" aria-hidden="true"></span>
-            <div class="dock-group">
-              <button class="pebble small" id="add-section" type="button">
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-                Add a section
+
+            <div class="photo-drawer" id="site-photo-tray" aria-label="Drop a photo onto the page" hidden>
+              <button class="tray-item" type="button" data-photo="courtyard">
+                <img src="assets/photos/courtyard.webp" width="864" height="1152" alt="" draggable="false">
+                <span>Courtyard</span>
               </button>
-              <button class="pebble small primary" id="break-it" type="button">
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5 12 8l5.5 2-5.5 2-2 5.5L8 12l-5.5-2L8 8l2-5.5Z" fill="currentColor"/></svg>
-                Try to break it
+              <button class="tray-item" type="button" data-photo="table">
+                <img src="assets/photos/table.webp" width="1200" height="800" alt="" draggable="false">
+                <span>Morning table</span>
+              </button>
+              <button class="tray-item" type="button" data-photo="studio">
+                <img src="assets/photos/studio.webp" width="1248" height="832" alt="" draggable="false">
+                <span>Studio</span>
+              </button>
+              <button class="tray-item" type="button" data-photo="path">
+                <img src="assets/photos/path.webp" width="1200" height="800" alt="" draggable="false">
+                <span>Ridge path</span>
               </button>
             </div>
           </div>
 
-          <div class="photo-tray" id="photo-tray">
-            <div class="photo-chip" id="photo-chip" role="button" tabindex="0" aria-label="Coffee table photo. Drag it onto the Visit section, or press Enter to place it.">
-              <img src="assets/photos/table.webp" width="1200" height="800" alt="" draggable="false">
-              <span class="photo-chip-copy"><b>Coffee table photo</b><small id="photo-chip-note">drag onto the paragraph</small></span>
+          <div class="studio-dock" id="site-dock" aria-label="Website tools">
+            <div class="dock-group" role="group" aria-label="Layout">
+              <button class="dock-pill on" data-layout="editorial" type="button" aria-pressed="true">Editorial</button>
+              <button class="dock-pill" data-layout="monograph" type="button" aria-pressed="false">Monograph</button>
+              <button class="dock-pill" data-layout="gallery" type="button" aria-pressed="false">Gallery</button>
             </div>
-            <p class="tray-note" id="tray-note">Drop it on Visit. The words stay exactly where they are.</p>
+
+            <div class="swatch-group" role="group" aria-label="Accent palette">
+              <button class="swatch on" data-name="moss" data-accent="#4e6638" style="--sw:#4e6638" type="button" aria-label="Moss palette" aria-pressed="true"></button>
+              <button class="swatch" data-name="brass" data-accent="#9a6d28" style="--sw:#9a6d28" type="button" aria-label="Brass palette" aria-pressed="false"></button>
+              <button class="swatch" data-name="terracotta" data-accent="#a65037" style="--sw:#a65037" type="button" aria-label="Terracotta palette" aria-pressed="false"></button>
+              <button class="swatch" data-name="slate" data-accent="#3c5a72" style="--sw:#3c5a72" type="button" aria-label="Slate palette" aria-pressed="false"></button>
+              <button class="swatch" data-name="plum" data-accent="#75445a" style="--sw:#75445a" type="button" aria-label="Plum palette" aria-pressed="false"></button>
+              <label class="swatch-custom" aria-label="Pick custom brand color">
+                <input id="site-brand-input" type="color" value="#4e6638" aria-label="Custom brand color">
+              </label>
+            </div>
+
+            <div class="dock-actions">
+              <button class="btn-quiet btn-sm" id="site-photos-btn" type="button" aria-expanded="false">Photos</button>
+              <button class="btn-quiet btn-sm" id="site-add" type="button">Add section</button>
+              <button class="btn-quiet btn-sm" id="site-break" type="button">Try to break it</button>
+              <button class="btn-primary btn-sm" id="site-publish" type="button">Publish</button>
+            </div>
           </div>
         </div>
 
-        <!-- FLYER PANEL -->
-        <div id="panel-flyer" role="tabpanel" aria-labelledby="tab-flyer" hidden>
-          <div class="flyer-layout">
-            <div class="flyer-stage" id="flyer-stage">
-              <div class="flyer" id="flyer" data-ratio="square" data-palette="moss">
-                <div class="flyer-photo" id="flyer-photo" role="application" aria-label="Drag the photo to set the focal point" tabindex="0">
-                  <div class="flyer-photo-img" id="flyer-photo-img"></div>
-                  <span class="flyer-focus" id="flyer-focus" aria-hidden="true"></span>
-                  <span class="flyer-drag-note" aria-hidden="true">drag to aim the photo</span>
-                </div>
-                <div class="flyer-card">
-                  <div class="flyer-card-top">
-                    <p class="flyer-kicker">A sermon series</p>
-                    <span class="flyer-mark" aria-hidden="true">
-                      <svg viewBox="0 0 64 64"><g fill="currentColor"><circle cx="32" cy="19" r="9"/><circle cx="44" cy="28" r="9"/><circle cx="39" cy="42" r="9"/><circle cx="25" cy="42" r="9"/><circle cx="20" cy="28" r="9"/></g><circle cx="32" cy="32" r="6.5" fill="#d8a24a"/></svg>
-                    </span>
-                  </div>
-                  <h3 class="flyer-title editable" contenteditable="true" spellcheck="false" data-flyer="title" role="textbox" aria-label="Series title">Psalms of Ascent</h3>
-                  <p class="flyer-sub editable" contenteditable="true" spellcheck="false" data-flyer="sub" role="textbox" aria-label="Series subtitle">Four weeks on the road home.</p>
-                  <p class="flyer-meta">Sundays in October · Grace Chapel</p>
-                </div>
+        <!-- STUDIO 3: MULTI-FORMAT POSTER -->
+        <div id="panel-poster" class="studio-panel" role="tabpanel" aria-labelledby="tab-poster" hidden>
+          <div class="poster-mat" id="poster-mat">
+            <div class="poster-board" id="poster-board" data-ratio="square">
+              <div class="poster-photo" id="poster-photo" aria-label="Poster photograph. Drag to move focal point.">
+                <img id="poster-photo-img" src="assets/photos/courtyard.webp" width="864" height="1152" alt="Sunlit limestone courtyard with olive tree" draggable="false">
+              </div>
+              <div class="poster-scrim" id="poster-scrim" aria-hidden="true"></div>
+
+              <div class="snap-guide snap-x" id="poster-guide-x" hidden></div>
+              <div class="snap-guide snap-y" id="poster-guide-y" hidden></div>
+
+              <div class="poster-card" id="poster-card" data-align="left" tabindex="0" aria-label="Poster headline block. Drag to reposition or click text to edit.">
+                <p class="pc-kicker editable" contenteditable="true" spellcheck="false" data-poster-field="kicker">Autumn exhibition</p>
+                <h3 class="pc-title editable" contenteditable="true" spellcheck="false" data-poster-field="title">Form &amp; Daylight</h3>
+                <p class="pc-sub editable" contenteditable="true" spellcheck="false" data-poster-field="sub">Unfired vessels, cotton rag folios, and architectural studies.</p>
+                <p class="pc-meta editable" contenteditable="true" spellcheck="false" data-poster-field="meta">October 18 to November 9, Portland</p>
+                <button class="pc-resize" id="poster-resize" type="button" aria-label="Resize headline block width"></button>
               </div>
             </div>
 
-            <aside class="flyer-side" aria-label="Flyer tools">
-              <div class="side-group">
-                <span class="dock-label">Size</span>
-                <div class="seeds" id="flyer-ratios" role="group" aria-label="Size">
-                  <button class="seed on" data-ratio="square" type="button" aria-pressed="true">Square</button>
-                  <button class="seed" data-ratio="portrait" type="button" aria-pressed="false">Portrait</button>
-                  <button class="seed" data-ratio="story" type="button" aria-pressed="false">Story</button>
-                </div>
-              </div>
-              <div class="side-group">
-                <span class="dock-label">Palette</span>
-                <div class="swatches" id="flyer-swatches" role="group" aria-label="Accent palette">
-                  <button class="swatch on" data-accent="#6f8a52" data-name="moss" type="button" aria-label="Moss" aria-pressed="true" style="--c:#6f8a52"></button>
-                  <button class="swatch" data-accent="#d8a24a" data-name="honey" type="button" aria-label="Honey" aria-pressed="false" style="--c:#d8a24a"></button>
-                  <button class="swatch" data-accent="#c26a4a" data-name="terracotta" type="button" aria-label="Terracotta" aria-pressed="false" style="--c:#c26a4a"></button>
-                  <button class="swatch" data-accent="#8fb4c7" data-name="morning" type="button" aria-label="Morning blue" aria-pressed="false" style="--c:#8fb4c7"></button>
-                  <button class="swatch" data-accent="#e3a7ad" data-name="blossom" type="button" aria-label="Blossom" aria-pressed="false" style="--c:#e3a7ad"></button>
-                  <label class="swatch-custom" title="Your brand color">
-                    <input type="color" id="flyer-brand" value="#6f8a52" aria-label="Your brand color">
-                    <span aria-hidden="true">+</span>
-                  </label>
-                </div>
-              </div>
-              <div class="side-actions">
-                <button class="pebble small primary" id="export-png" type="button">
-                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9M6.5 8.5 10 12l3.5-3.5M4 15h12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                  Export PNG
-                </button>
-                <button class="pebble small" id="ugly-brand" type="button">Try an ugly brand</button>
-              </div>
-              <dl class="flyer-readout">
-                <div><dt>Size</dt><dd id="fl-read-size">1080 × 1080</dd></div>
-                <div><dt>Title fit</dt><dd id="fl-read-fit">100%</dd></div>
-                <div><dt>Focal point</dt><dd id="fl-read-focus">50% · 50%</dd></div>
-                <div><dt>Accent contrast</dt><dd id="fl-read-contrast">5.4:1</dd></div>
-              </dl>
-              <p class="side-note">One model, four outputs. The stage, the readout, and the PNG all read the same design.</p>
-            </aside>
+            <div id="poster-readout" class="live-readout" aria-hidden="true"></div>
+
+            <div id="poster-toolbar" class="float-toolbar" role="toolbar" aria-label="Poster block controls" hidden>
+              <button type="button" data-align="left" aria-pressed="true">Left</button>
+              <button type="button" data-align="center" aria-pressed="false">Center</button>
+              <span class="tb-sep" aria-hidden="true"></span>
+              <button type="button" data-pphoto="courtyard" aria-pressed="true">Courtyard</button>
+              <button type="button" data-pphoto="path" aria-pressed="false">Ridge</button>
+              <button type="button" data-pphoto="studio" aria-pressed="false">Studio</button>
+              <span class="tb-sep" aria-hidden="true"></span>
+              <button type="button" data-poster-snap="1">Snap center</button>
+            </div>
+          </div>
+
+          <div class="studio-dock" id="poster-dock" aria-label="Poster tools">
+            <div class="dock-group" role="group" aria-label="Aspect ratio">
+              <button class="dock-pill on" data-ratio="square" type="button" aria-pressed="true">1:1</button>
+              <button class="dock-pill" data-ratio="portrait" type="button" aria-pressed="false">4:5</button>
+              <button class="dock-pill" data-ratio="story" type="button" aria-pressed="false">9:16</button>
+              <button class="dock-pill" data-ratio="slide" type="button" aria-pressed="false">16:9</button>
+            </div>
+
+            <div class="swatch-group" role="group" aria-label="Poster palette">
+              <button class="swatch on" data-name="moss" data-accent="#4e6638" style="--sw:#4e6638" type="button" aria-label="Moss palette" aria-pressed="true"></button>
+              <button class="swatch" data-name="brass" data-accent="#9a6d28" style="--sw:#9a6d28" type="button" aria-label="Brass palette" aria-pressed="false"></button>
+              <button class="swatch" data-name="terracotta" data-accent="#a65037" style="--sw:#a65037" type="button" aria-label="Terracotta palette" aria-pressed="false"></button>
+              <button class="swatch" data-name="slate" data-accent="#3c5a72" style="--sw:#3c5a72" type="button" aria-label="Slate palette" aria-pressed="false"></button>
+              <button class="swatch" data-name="plum" data-accent="#75445a" style="--sw:#75445a" type="button" aria-label="Plum palette" aria-pressed="false"></button>
+              <label class="swatch-custom" aria-label="Pick custom poster color">
+                <input id="poster-brand-input" type="color" value="#4e6638" aria-label="Custom poster color">
+              </label>
+            </div>
+
+            <div class="dock-actions">
+              <button class="btn-quiet btn-sm" id="poster-break" type="button">Try to break it</button>
+              <button class="btn-primary btn-sm" id="poster-export" type="button">Export PNG</button>
+            </div>
           </div>
         </div>
+      </div>
+    </div>
+  </section>
 
-        <div class="proof" id="proof" aria-label="Live proof">
-          <span class="proof-pill"><b>INP</b><span id="proof-inp">— ms</span></span>
-          <span class="proof-pill"><b>CLS</b><span id="proof-cls">0.00</span></span>
-          <span class="proof-pill"><b>Accents</b><span>1</span></span>
-          <span class="proof-pill ok"><b>Solver</b><span>on</span></span>
-          <button class="proof-pill proof-toggle" id="motion-toggle" type="button" aria-pressed="true">Motion on</button>
-        </div>
+  <!-- RECORDED PROOF -->
+  <section id="proof" class="proof-sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Recorded in one take</h2>
+        <p class="sec-lead">Unedited screen capture across all three studios: dragging a plate through springing text, morphing a website layout, and exporting a multi-format poster PNG.</p>
+      </div>
 
-        <p class="solver-line" id="solver-line" role="status" aria-live="polite">
-          <span class="solver-dot" aria-hidden="true"></span>
-          <span id="solver-text">Solver ready. Drag a grip, edit a word, or press Try to break it.</span>
-        </p>
+      <div class="proof-grid">
+        <figure class="proof-film">
+          <video id="demo-video" poster="media/demo-poster.webp" muted loop playsinline autoplay controls preload="metadata" width="1200" height="820" aria-label="Unedited capture of all three Bloom studios in action.">
+            <source src="media/bloom-demo.mp4" type="video/mp4">
+            <p>Download the <a href="media/bloom-demo.mp4">MP4 video</a> or <a href="media/bloom-demo.gif">animated GIF</a>.</p>
+          </video>
+          <figcaption>Live Chromium capture, no acceleration. <a href="media/bloom-demo.mp4">MP4</a> and <a href="media/bloom-demo.gif">GIF</a>.</figcaption>
+        </figure>
+
+        <ol class="proof-steps">
+          <li>
+            <span class="step-no">01</span>
+            <div>
+              <h3>Continuous spring reflow</h3>
+              <p>Drag the limestone plate across the spread and slide the column seam. Every word computes its next measure and rides a damped spring without overlapping ink.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-no">02</span>
+            <div>
+              <h3>Landmark FLIP morphing</h3>
+              <p>Reorder sections, drop photographs onto either side of a paragraph, switch site layouts, and morph desktop to phone while inner landmarks glide to their new grid tracks.</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-no">03</span>
+            <div>
+              <h3>One model, four formats</h3>
+              <p>Shift the focal point, snap the lockup to magnetic guides, repair a neon brand color, and render a pixel-accurate 1080 or 1920 px PNG from the exact same document.</p>
+            </div>
+          </li>
+        </ol>
       </div>
     </div>
   </section>
 
   <!-- TEN RULES -->
-  <section id="rules" class="rules">
+  <section id="rules" class="rules-sec">
     <div class="wrap">
       <div class="sec-head">
-        <p class="eyebrow" data-reveal>
-          <svg class="leaf" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15C5 7 11 4 17 3c-1 6-4 12-12 13 0-3 2-6 6-8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          The standard
-        </p>
-        <h2 data-reveal>Ten rules, <em>one bar.</em></h2>
-        <p class="lead" data-reveal>Every rule is scored PASS or BLOCK with a frame, a file, or a number as evidence. A single BLOCK stops the merge. Full definitions, builder tests, and fail lines live in <a href="https://github.com/kindafrontier/bloom/blob/main/references/standard.md">references/standard.md</a>.</p>
+        <h2>The ten rules</h2>
+        <p class="sec-lead">Every rule scores PASS or BLOCK against a concrete trace, measurement, or screenshot. One BLOCK stops the ship.</p>
       </div>
-      <ol class="rules-list" id="rules-list">
-        <li data-reveal><span class="rule-no">01</span><div><h3>The software does the fitting</h3><p>The person states intent. The system works out keys, order, layout, defaults, and fit.</p></div></li>
-        <li data-reveal><span class="rule-no">02</span><div><h3>Touch the thing itself</h3><p>Edit in place. Tap text to change it. Drag the handle on the object. No permanent inspector rail.</p></div></li>
-        <li data-reveal><span class="rule-no">03</span><div><h3>Blooms into place</h3><p>Nothing eases during the hand. After it, layout settles under 4 percent overshoot and everything arrives by growing.</p></div></li>
-        <li data-reveal><span class="rule-no">04</span><div><h3>Instant answer</h3><p>Every tap, key, and drop shows a visible response within 100 ms. Local work never shows a spinner.</p></div></li>
-        <li data-reveal><span class="rule-no">05</span><div><h3>No dead ends</h3><p>One-step undo for every action, even mid drag. Errors stay at the problem and keep what the person typed.</p></div></li>
-        <li data-reveal><span class="rule-no">06</span><div><h3>Everything fits</h3><p>390 to 1440 pixels and 200 percent zoom: no overflow, no clipped line, no CLS. Phones stack in reading order.</p></div></li>
-        <li data-reveal><span class="rule-no">07</span><div><h3>Warm light, calm surfaces</h3><p>One sun direction, warm whites, tinted shadows, one accent per screen. Gray and clinical is a BLOCK.</p></div></li>
-        <li data-reveal><span class="rule-no">08</span><div><h3>Alive with delight</h3><p>Every completion gets a living acknowledgement. Ambient life keeps the resting screen breathing.</p></div></li>
-        <li data-reveal><span class="rule-no">09</span><div><h3>Beauty that stops you</h3><p>A stranger sees a still and stops. If it could be swapped for a default admin template, it fails.</p></div></li>
-        <li data-reveal><span class="rule-no">10</span><div><h3>Smooth always</h3><p>60 fps on scroll, drag, and transitions. No frame at 20 ms or more during a core gesture.</p></div></li>
+
+      <ol class="rules-ledger">
+        <li><span class="r-no">01</span><div><h3>The software does the fitting</h3><p>Smart defaults eliminate setup wizards and confirmation modals. Seeds never lock properties afterward.</p></div></li>
+        <li><span class="r-no">02</span><div><h3>Touch the thing itself</h3><p>Edit text inline, drag edges and seams directly, and anchor compact micro-toolbars that vanish during drags.</p></div></li>
+        <li><span class="r-no">03</span><div><h3>Springs into place</h3><p>Track the pointer 1:1 with zero easing during drags. Settle on critically damped linear() FLIP or Hooke's law springs.</p></div></li>
+        <li><span class="r-no">04</span><div><h3>Instant answer</h3><p>Frame-1 visual acknowledgment, measured INP under 100 ms, and zero spinners for local work.</p></div></li>
+        <li><span class="r-no">05</span><div><h3>No dead ends</h3><p>Immutable coalesced undo for every edit, clean mid-drag cancellation, and atomic local draft recovery.</p></div></li>
+        <li><span class="r-no">06</span><div><h3>Everything fits</h3><p>Normalized geometry holds from 390 to 1440 px and 200% zoom with zero horizontal overflow and CLS at 0.</p></div></li>
+        <li><span class="r-no">07</span><div><h3>Quiet chrome, honest light</h3><p>The resting stage presents the finished work. One key light, hue-tinted shadows, one accent, zero narration.</p></div></li>
+        <li><span class="r-no">08</span><div><h3>Tactile craft and foley</h3><p>Lowpass-warmed foley with cooldowns and pitch variation, paired with subtle physical cues matched to the material.</p></div></li>
+        <li><span class="r-no">09</span><div><h3>Stops you cold</h3><p>Passes the three-second stop test and stands shoulder to shoulder with the best tool in its category.</p></div></li>
+        <li><span class="r-no">10</span><div><h3>Smooth always</h3><p>Sustained 60 fps across drags, live reflow, and transitions with transform, opacity, and direct canvas draws only.</p></div></li>
       </ol>
     </div>
   </section>
 
-  <!-- TOKENS / SOUND -->
-  <section id="tokens" class="tokens">
-    <div class="wrap tokens-grid">
-      <div>
-        <div class="sec-head left">
-          <p class="eyebrow" data-reveal>
-            <svg class="leaf" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15C5 7 11 4 17 3c-1 6-4 12-12 13 0-3 2-6 6-8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            Take the tokens
-          </p>
-          <h2 data-reveal>The whole brief <em>in one block.</em></h2>
-          <p class="lead" data-reveal>Every Bloom screen inherits the same beauty brief. Start here, adapt it to the product, and check contrast after any change.</p>
-        </div>
-        <div class="swatch-table" data-reveal aria-label="Botanical palette">
-          <button class="swatch-row-btn" type="button" data-swatch="#6f8a52" data-swatch-name="Moss"><i style="--c:#6f8a52"></i><span>Moss</span><code>#6f8a52</code></button>
-          <button class="swatch-row-btn" type="button" data-swatch="#a9b88a" data-swatch-name="Sage"><i style="--c:#a9b88a"></i><span>Sage</span><code>#a9b88a</code></button>
-          <button class="swatch-row-btn" type="button" data-swatch="#d8a24a" data-swatch-name="Honey"><i style="--c:#d8a24a"></i><span>Honey</span><code>#d8a24a</code></button>
-          <button class="swatch-row-btn" type="button" data-swatch="#c26a4a" data-swatch-name="Terracotta"><i style="--c:#c26a4a"></i><span>Terracotta</span><code>#c26a4a</code></button>
-          <button class="swatch-row-btn" type="button" data-swatch="#8fb4c7" data-swatch-name="Morning blue"><i style="--c:#8fb4c7"></i><span>Morning blue</span><code>#8fb4c7</code></button>
-          <button class="swatch-row-btn" type="button" data-swatch="#e3a7ad" data-swatch-name="Blossom"><i style="--c:#e3a7ad"></i><span>Blossom</span><code>#e3a7ad</code></button>
-        </div>
-        <div class="motion-list" data-reveal aria-label="Motion tokens">
-          <div class="motion-row"><span class="motion-name">Press</span><span class="motion-bar"><i style="--d:90ms"></i></span><code>90 ms</code></div>
-          <div class="motion-row"><span class="motion-name">Hover</span><span class="motion-bar"><i style="--d:140ms"></i></span><code>140 ms</code></div>
-          <div class="motion-row"><span class="motion-name">Bloom</span><span class="motion-bar"><i style="--d:220ms"></i></span><code>220 ms</code></div>
-          <div class="motion-row"><span class="motion-name">Settle</span><span class="motion-bar"><i style="--d:300ms"></i></span><code>300 ms</code></div>
-          <div class="motion-row"><span class="motion-name">Ambient</span><span class="motion-bar"><i style="--d:12000ms"></i></span><code>12 to 20 s</code></div>
-        </div>
+  <!-- ARCHITECTURE -->
+  <section id="architecture" class="arch-sec">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Seven-layer architecture</h2>
+        <p class="sec-lead">Brittle editors mix pointer events, DOM layout, and document mutation in one file. Bloom separates them so the solver stays pure and testable.</p>
       </div>
 
-      <div class="sound-panel" data-reveal>
-        <h3>Hear the world</h3>
-        <p>Natural, quiet, high quality: wood, paper, chime, bird, water. One sound per core moment, mute that sticks, never a beep. These are synthesized in your browser with no audio files.</p>
-        <div class="sound-grid" id="sound-grid">
-          <button class="pebble sound-btn" data-sound="pickup" type="button"><span class="sound-glyph">↗</span>Pick up</button>
-          <button class="pebble sound-btn" data-sound="detent" type="button"><span class="sound-glyph">✦</span>Detent</button>
-          <button class="pebble sound-btn" data-sound="drop" type="button"><span class="sound-glyph">↓</span>Drop</button>
-          <button class="pebble sound-btn" data-sound="paper" type="button"><span class="sound-glyph">~</span>Paper</button>
-          <button class="pebble sound-btn" data-sound="publish" type="button"><span class="sound-glyph">♪</span>Publish</button>
-          <button class="pebble sound-btn" data-sound="knock" type="button"><span class="sound-glyph">•</span>Knock</button>
-        </div>
-        <p class="sound-foot">Sound is on until you mute it from the button at the top. The choice sticks on this device.</p>
+      <div class="arch-table-wrap">
+        <table class="arch-table">
+          <thead>
+            <tr>
+              <th scope="col">Layer</th>
+              <th scope="col">Owns</th>
+              <th scope="col">Never does</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><code>model.ts</code></td><td>Semantic content, IDs, order, split trees, normalized frames, validation</td><td>Hold DOM nodes, viewport pixels, or active drag state</td></tr>
+            <tr><td><code>solve.ts</code></td><td>Bounds, detents, taste offsets, seam merge, contrast and scrim repair, binary-search text fit</td><td>Read the DOM, run async work, or mutate inputs</td></tr>
+            <tr><td><code>stage/</code></td><td>Live DOM or Canvas rendering, proximity brass handles, guides, focus order</td><td>Invent geometry outside the solver</td></tr>
+            <tr><td><code>drag.ts</code></td><td>Discriminated-union gesture machine, window pointer capture via AbortController, cancel, commit</td><td>Commit framework state or history on pointermove</td></tr>
+            <tr><td><code>motion.ts</code></td><td>18-stop linear() landmark FLIP, Hooke's law spring loop, interruption safety, reduced motion</td><td>Ease an active drag</td></tr>
+            <tr><td><code>sound.ts</code></td><td>5.4 kHz lowpass foley bus, per-cue cooldowns, pitch micro-variation, persistent mute</td><td>Beep harshly or ignore hidden-tab and calm guards</td></tr>
+            <tr><td><code>history.ts</code></td><td>Immutable snapshots, 1.2 s field coalescing, mid-drag undo cancel, atomic drafts</td><td>Lose typed text or leave orphan toolbars open</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </section>
 
   <!-- INSTALL -->
-  <section id="install" class="install">
+  <section id="install" class="install-sec">
     <div class="wrap">
       <div class="sec-head">
-        <p class="eyebrow" data-reveal>
-          <svg class="leaf" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15C5 7 11 4 17 3c-1 6-4 12-12 13 0-3 2-6 6-8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Install
-        </p>
-        <h2 data-reveal>One folder. <em>Every agent.</em></h2>
-        <p class="lead" data-reveal>Bloom is a plain skill folder: one SKILL.md and four references. Clone it where your agent already looks for skills, or copy it into a project.</p>
+        <h2>Install the skill</h2>
+        <p class="sec-lead">Clone Bloom into your local agent skills folder, then run the bundled audit script against any running editor.</p>
       </div>
 
       <div class="install-grid">
-        <div class="install-card" data-reveal>
-          <h3><span>1</span> Clone it</h3>
-          <div class="code-block">
-<pre><code id="install-code">git clone https://github.com/kindafrontier/bloom.git \
-  ~/.agents/skills/bloom
+        <div class="code-card">
+          <div class="code-head">
+            <span>GitHub</span>
+            <button class="btn-quiet btn-xs" type="button" data-copy-target="cmd-github">Copy</button>
+          </div>
+          <pre id="cmd-github"><code>git clone https://github.com/kindafrontier/bloom.git ~/.agents/skills/bloom
 ln -sfn ~/.agents/skills/bloom ~/.claude/skills/bloom</code></pre>
-            <button class="pebble small copy-btn" id="copy-install" type="button">Copy</button>
-          </div>
-          <p>Works with Claude Code, Codex, kinda, and any agent that reads <code>~/.agents/skills</code>. On Frontier Git, use <code>https://git.kindafrontier.com/g/frontier/open/bloom.git</code>.</p>
         </div>
 
-        <div class="install-card" data-reveal>
-          <h3><span>2</span> Ask for it</h3>
-          <div class="prompt-list">
-            <button class="prompt-chip" type="button" data-copy="Make this editor feel alive. Run Bloom.">"Make this editor feel alive. Run Bloom."</button>
-            <button class="prompt-chip" type="button" data-copy="Audit this canvas editor against Bloom and score the ten rules.">"Audit this canvas editor against Bloom and score the ten rules."</button>
-            <button class="prompt-chip" type="button" data-copy="Give this page the Bloom beauty pass: warm light, growth, ambient life, sound.">"Give this page the Bloom beauty pass: warm light, growth, ambient life, sound."</button>
-            <button class="prompt-chip" type="button" data-copy="Make it impossible to break. Nothing the person does should make this ugly.">"Make it impossible to break. Nothing the person does should make this ugly."</button>
+        <div class="code-card">
+          <div class="code-head">
+            <span>Frontier Git</span>
+            <button class="btn-quiet btn-xs" type="button" data-copy-target="cmd-frontier">Copy</button>
           </div>
-          <p>Bloom activates by name or by natural phrases like "fluid canvas editor" and "make the editor feel alive".</p>
+          <pre id="cmd-frontier"><code>git clone https://git.kindafrontier.com/g/frontier/open/bloom.git ~/.agents/skills/bloom
+ln -sfn ~/.agents/skills/bloom ~/.claude/skills/bloom</code></pre>
         </div>
 
-        <div class="install-card wide" data-reveal>
-          <h3><span>3</span> What is inside</h3>
-          <ul class="doc-list">
-            <li><a href="https://github.com/kindafrontier/bloom/blob/main/SKILL.md"><b>SKILL.md</b></a><span>The standard in brief: four promises, ten rules, build order, architecture, kill-on-sight list, verdict.</span></li>
-            <li><a href="https://github.com/kindafrontier/bloom/blob/main/references/standard.md"><b>references/standard.md</b></a><span>Vocabulary, each rule with builder tests and BLOCK conditions, the invariants of an unbreakable canvas.</span></li>
-            <li><a href="https://github.com/kindafrontier/bloom/blob/main/references/beauty.md"><b>references/beauty.md</b></a><span>The beauty layer: warm light, botanical color, growth, ambient life, sound, small wonders, and the beauty pass.</span></li>
-            <li><a href="https://github.com/kindafrontier/bloom/blob/main/references/blueprints.md"><b>references/blueprints.md</b></a><span>Working code shapes: pointer drag, constraints, snap and reflow, FLIP settle, palette resolver, history, drafts, beauty layer.</span></li>
-            <li><a href="https://github.com/kindafrontier/bloom/blob/main/references/abuse-test.md"><b>references/abuse-test.md</b></a><span>Forty worst-case tests, the INP and CLS recipe, frame traces, and the ten-rule scorecard.</span></li>
-          </ul>
+        <div class="code-card code-wide">
+          <div class="code-head">
+            <span>Automated INP, CLS, and responsive audit</span>
+            <button class="btn-quiet btn-xs" type="button" data-copy-target="cmd-audit">Copy</button>
+          </div>
+          <pre id="cmd-audit"><code>node ~/.agents/skills/bloom/scripts/bloom-audit.mjs http://127.0.0.1:4173</code></pre>
         </div>
       </div>
     </div>
   </section>
 </main>
 
-<footer class="site-foot">
-  <div class="wrap foot-grid">
-    <div class="foot-brand">
-      <svg viewBox="0 0 64 64" aria-hidden="true"><g fill="currentColor"><circle cx="32" cy="19" r="9"/><circle cx="44" cy="28" r="9"/><circle cx="39" cy="42" r="9"/><circle cx="25" cy="42" r="9"/><circle cx="20" cy="28" r="9"/></g><circle cx="32" cy="32" r="6.5" fill="#d8a24a"/></svg>
-      <div><b>Bloom</b><small>The standard for editors that feel alive.</small></div>
-    </div>
-    <nav class="foot-links" aria-label="Project links">
+<footer class="site-footer">
+  <div class="wrap foot-row">
+    <p>Bloom standard, Apache-2.0. Built by <a href="https://kindafrontier.com">kinda</a>.</p>
+    <div class="foot-links">
       <a href="https://github.com/kindafrontier/bloom">GitHub</a>
       <a href="https://git.kindafrontier.com/frontier/open/bloom">Frontier Git</a>
-      <a href="https://github.com/kindafrontier/bloom/blob/main/LICENSE">Apache-2.0</a>
-      <a href="#top">Back to the top</a>
-    </nav>
-  </div>
-  <div class="wrap foot-note">
-    <p>Demo photos were generated for this page. Fonts are Cormorant Garamond, Newsreader, and Instrument Sans under the SIL Open Font License.</p>
+      <a href="https://github.com/kindafrontier/bloom/blob/main/SKILL.md">SKILL.md</a>
+    </div>
   </div>
 </footer>
 
-<div class="wonder-layer" id="wonder-layer" aria-hidden="true"></div>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script type="module" src="js/page.js"></script>
 </body>
